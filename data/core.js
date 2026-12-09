@@ -199,7 +199,7 @@ FS.TAL = {
   t_martial: {n: '練武奇才', rar: 2, d: '刀劍、拳腳、長兵成長 +50%', xp: {blade: 1.5, fist: 1.5, pole: 1.5}},
   t_scholar: {n: '文曲星', rar: 2, d: '科舉應試 +2', tb: {exam: 2}},
   t_luck: {n: '福星', rar: 2, d: '運氣 +12', a: {luk: 12}},
-  t_gamble: {n: '賭運', rar: 2, d: '賭博檢定 +3', tb: {gamble: 3}},
+  t_gamble: {n: '賭運', rar: 2, d: '賭坊裡好事多（好的隨機情況加倍）；交給角色時 +3', tb: {gamble: 3}},
   t_heal: {n: '妙手', rar: 2, d: '醫術檢定 +2', tb: {med: 2}},
   t_leader: {n: '帥才', rar: 2, d: '統御檢定 +2，交手時多 1 點氣力', tb: {lead: 2}},
   t_lonely: {n: '天煞孤星', rar: 2, cost: 1, d: '代價：家人容易早逝。好處：運氣 +18', a: {luk: 18}},
