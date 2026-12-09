@@ -74,7 +74,7 @@ FS.cards.push(...BJ([
 
 /* 人生節點 */
 {id: 'bj3_x_marriage', at: null, when: W({age: [16, 30], single: 1}), once: 1, t: '媒婆上門了，說有一戶人家的孩子跟你八字很合。兩家換了庚帖，等著你點頭。', ch: [
-  {l: '先偷偷看一眼', t: '你在廟會上偷偷看了一眼。對方好像也知道，紅著臉低下了頭。', run: 'meetRomance'},
+  {l: '先偷偷看一眼', t: '你在廟會上偷偷看了一眼。對方好像也知道，紅著臉低下了頭。', run: 'meetRomance', mm: 1},
   {l: '拒絕', t: '家裡人很不高興。', fx: {s: 4}}]},
 {id: 'bj3_x_child_born', at: null, when: W({rel: ['兒子', '女兒']}), once: 1, t: '孩子滿月了，家裡擺了滿月酒。親戚朋友送來長命鎖和虎頭鞋。', fx: {s: -8}},
 {id: 'bj3_x_debt', at: null, when: W({w: [0, 3]}), cd: 8, t: '你欠了一筆錢，債主上門來，說再不還就去衙門告你。', ch: [

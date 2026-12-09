@@ -59,7 +59,7 @@ FS.roomMake = G => {
       let eff = null;
       if (it.k === 'b' && it.sk) eff = {sk: {[it.sk]: 5}};
       else if (it.k === 'q') eff = {a: {luk: 2}};
-      else if (it.eq) { const [k, v] = Object.entries(it.eq)[0]; eff = FS.A[k] ? {a: {[k]: it.k === 'h' ? 3 : 2}} : {sk: {[k]: it.k === 'h' ? 6 : 4}}; }
+      else if (it.eq && Object.keys(it.eq).length) { const [k, v] = Object.entries(it.eq)[0]; eff = FS.A[k] ? {a: {[k]: it.k === 'h' ? 3 : 2}} : {sk: {[k]: it.k === 'h' ? 6 : 4}}; }
       if (it.k === 'h' && get().relics.some(q => q.n === it.n)) continue; // 同一件傳家寶不重複帶回
       if (eff) add('it_' + id, it.n, it.k === 'h' ? '傳家寶' : it.k === 'q' ? '奇物' : '隨身的東西', eff);
     }
