@@ -1,4 +1,4 @@
-// 浮生錄・引擎
+// 轉轉・引擎（原名浮生錄）
 {
 const KEY = 'fusheng-v2';
 const SEA = ['春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬', '冬', '冬'];
@@ -51,6 +51,37 @@ E.say = (t, o) => say(t, o);
 /* ---------- 存檔 ---------- */
 const save = () => { try { const p = S.prev; S.prev = null; const j = JSON.stringify(S); S.prev = p; localStorage.setItem(KEY, j); if (p) localStorage.setItem(KEY + '-prev', p); } catch (e) {} };
 function load() { try { S = JSON.parse(localStorage.getItem(KEY)); if (S) S.prev = localStorage.getItem(KEY + '-prev'); } catch (e) { S = null; } }
+// 存檔碼：把遊戲進度、小房間、轉生紀錄包成一段文字，貼到別的瀏覽器或手機就能接著玩（2026-12-09）
+const SAVE_KEYS = [KEY, 'zz-room-v1', 'zz-reborn-v1'];
+function exportCode() {
+  const o = {zz: 1, at: Date.now()}; for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } catch (e) {} }
+  if (S) { const p = S.prev; S.prev = null; o[KEY] = JSON.stringify(S); S.prev = p; }
+  const b = new TextEncoder().encode(JSON.stringify(o)); let bin = ''; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  return 'ZZ1:' + btoa(bin);
+}
+function importCode(code) {
+  try {
+    code = String(code || '').replace(/\s+/g, ''); if (!code.startsWith('ZZ1:')) return '這不是轉轉的存檔碼（開頭應該是 ZZ1:）。';
+    const bin = atob(code.slice(4)), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    const o = JSON.parse(new TextDecoder().decode(b)); if (!o || o.zz !== 1) return '存檔碼讀不出來。';
+    const g = o[KEY] && JSON.parse(o[KEY]); if (g && (!g.c || g.v !== 2)) return '這份存檔的版本太舊，讀不進來。';
+    for (const k of SAVE_KEYS) { if (o[k] !== undefined) localStorage.setItem(k, o[k]); else if (k === KEY) localStorage.removeItem(k); }
+    localStorage.removeItem(KEY + '-prev'); return '';
+  } catch (e) { return '存檔碼不完整或抄錯了，請整段重新複製。'; }
+}
+const saveBox = () => `<h3>存檔碼</h3><p class="sub">進度只存在這個瀏覽器裡，換手機、清掉瀏覽紀錄就會不見。把存檔碼複製起來，貼到別的瀏覽器就能接著玩（小房間的陳列架、轉生紀錄也一起帶走）。</p>
+  <button class="pb alt" data-exp>產生存檔碼</button> <button class="pb alt" data-expf>下載成檔案</button>
+  <textarea id="saveIO" rows="4" style="width:100%;margin-top:8px;font:12px monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px" placeholder="按「產生存檔碼」，或把別處複製來的存檔碼貼在這裡" aria-label="存檔碼"></textarea>
+  <button class="pb" data-imp>讀入這段存檔碼</button> <label class="pb alt" style="display:inline-block;cursor:pointer">從檔案讀入<input type="file" id="saveFile" accept=".txt,text/plain" hidden></label>
+  <p class="sub" id="saveMsg" role="status"></p>`;
+function saveIO(d, b) {
+  const box = $('saveIO'), msg = $('saveMsg');
+  if (d.exp !== undefined) { box.value = exportCode(); box.select(); try { navigator.clipboard.writeText(box.value); msg.textContent = '已複製到剪貼簿。也可以自己長按複製。'; } catch (e) { msg.textContent = '請長按上面的文字，全選複製。'; } return true; }
+  if (d.expf !== undefined) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportCode()], {type: 'text/plain'})); a.download = `轉轉存檔-${S && S.c ? S.c.n + '-' + S.y : 'new'}.txt`; document.body.appendChild(a); a.click(); a.remove(); msg.textContent = '已下載。'; return true; }
+  if (d.imp !== undefined) { const err = importCode(box.value); if (err) { msg.textContent = err; return true; } if (d.sure === undefined && S && S.c) { d.sure = 1; b.textContent = '會蓋掉目前的進度，確定嗎？再按一次'; return true; } location.reload(); return true; }
+  return false;
+}
+function bindSaveFile() { const f = $('saveFile'); if (!f || f.dataset.on) return; f.dataset.on = 1; f.addEventListener('change', () => { const x = f.files[0]; if (!x) return; x.text().then(t => { $('saveIO').value = t.trim(); $('saveMsg').textContent = '讀好了，按「讀入這段存檔碼」。'; }); }); }
 
 /* ---------- 屬性與技能 ---------- */
 function eqBonus(k) { let v = 0; for (const id in S.bag) { const e = FS.IT[id] && FS.IT[id].eq; if (e && e[k]) v += e[k]; } return v; }
@@ -470,7 +501,9 @@ function renderNew() {
    <div class="field"><input id="ngName" value="${esc(F.n)}" maxlength="12" aria-label="名字"></div>
    <button class="go alt" data-reroll>重抽命盤</button>
    <button class="go" data-start ${NG.picks.length < 3 ? 'disabled style="opacity:.4"' : ''}>${NG.picks.length < 3 ? '先選完三個天賦' : '就這樣開始這一生'}</button>
-  </div>`;
+  </div>
+  <details style="margin-top:14px"><summary class="sub">在別的裝置玩過？從存檔碼接著玩</summary>${saveBox()}</details>`;
+  bindSaveFile();
 }
 function startGame() {
   const pl = FS.places[NG.place], F = NG.fate, cl = pl.cls[F.ci];
@@ -524,7 +557,7 @@ function flow() {
     if (!S.meDone) { S.meDone = 1; S.prev = S._snap || S.prev; S._snap = null; monthly(); continue; }
     S.meDone = 0; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
     S.ap = 3; S.mw = 0; S.mSk = {}; if (S.adv) S.adv--; jailTick();
-    if (S.m === 0) push({k: 'yr', t: `${S.y} 年・${age()} 歲`});
+    if (S.m === 0) push({k: 'yr', t: `${S.y} 年・${S.y - Math.floor(S.c.bT / 12)} 歲`}); // 這一年會滿幾歲（過年那天還沒過生日，用實歲會少一歲）
     if (S.m === S.c.bT % 12) yearly();
     if (!S.dead) monthChecks();
     if (stage() === 'adult' && S.adv) S.adv = 0;
@@ -948,7 +981,8 @@ function kidAct(id) {
     if (Math.random() < .45) drawCard(k.at);
   });
 }
-function kidText(k) { const T2 = {k_read: ['先生講了一整季的書，你背得滾瓜爛熟。', '你在書上畫了隻烏龜，被先生打了手心。', '你終於讀懂了一整段文章。'], k_sneak: ['你蹲在窗下，偷偷記住了幾個字。', '先生好像發現你了，卻沒有趕你走。'], k_play: ['你們在巷子裡追來跑去，玩到天黑才回家。', '你學會了打水漂，一次能跳七下。']}; return T2[k.id] ? pick(T2[k.id]) : pick(['日子一天天過去，你學到了不少。', '累是累，但你覺得自己長大了一點。']); }
+function kidText(k) { const T2 = {k_read: ['先生講了一整季的書，你背得滾瓜爛熟。', '你在書上畫了隻烏龜，被先生打了手心。', '你終於讀懂了一整段文章。'], k_sneak: ['你蹲在窗下，偷偷記住了幾個字。', '先生好像發現你了，卻沒有趕你走。'], k_play: ['你們在巷子裡追來跑去，玩到天黑才回家。', '你學會了打水漂，一次能跳七下。']}; if (T2[k.id]) return pickFresh(T2[k.id]); const sk = Object.keys(k.sk || {}).filter(x => FS.SK[x]), sn = sk.length ? FS.SK[sk[0]][0] : '';
+  const SEA2 = SEA[S.m]; return pickFresh([`${SEA2}天裡，你${k.n}，${sn ? sn + '漸漸有了模樣' : '一季很快就過去了'}。`, `大人忙，你就自己${k.n}。${sn ? '一季下來，' + sn + '長進了一些。' : ''}`, `${k.n}的日子裡，你${SEA2 === '冬' ? '手凍得通紅' : SEA2 === '夏' ? '曬脫了一層皮' : '每天都有新鮮事'}，${sn ? '可' + sn + '確實學會了些' : '過得倒也開心'}。`, '日子一天天過去，你學到了不少。', '累是累，但你覺得自己長大了一點。']); }
 // 成年：地點活動
 function locAct(lk, aid) {
   const L = lk === 'cls' ? {n: '家業', acts: atBirth() ? (CP().clsAct || {})[CP().cls[S.c.cls].id] || [] : []} : P().loc[lk]; let a = L.acts.find(x => x.id === aid);
@@ -961,16 +995,41 @@ function locAct(lk, aid) {
     me(`${L.n}：${a.n}。`);
     let afx = a.fx; if (aid === 'rest') afx = Object.assign({}, a.fx, {s: a.fx.s * (tal('t_wander') ? .5 : 1) - (tal('t_sleep') ? 6 : 0), h: a.fx.h * (tal('t_wander') ? .5 : 1)});
     skCtx = aid.startsWith('prac_') ? 'self' : lk === 'school' || a.teach || ['sermon', 'club', 'drill', 'rehearse'].includes(aid) ? 'teach' : '';
+    // 同一件事三個月內一做再做，減壓的效果遞減（2026-12-09：一點行動力減壓 10 的進香被一直刷）
+    const rep = actRep(aid);
+    if (rep > 0 && afx && afx.s < 0) { afx = Object.assign({}, afx, {s: Math.round(afx.s * [1, .6, .35, .2][Math.min(3, rep)])}); }
     let sk = a.sk, t = a.run ? null : locText(lk, a);
+    if (rep > 0 && a.fx && a.fx.s < 0 && !a.run) t += pick(['不過這陣子來得太勤，新鮮勁過去了，心裡沒有頭一回那麼鬆快。', '同樣的事做多了，效果大不如前。', '只是來得太頻，已經不太能讓你放鬆了。']);
     if (aid.startsWith('prac_') && Math.random() < .2) { sk = {[aid.slice(5)]: a.sk[aid.slice(5)] * .3}; t = pick(['練了半天，總覺得哪裡不對，沒什麼長進。', '心浮氣躁，怎麼也靜不下來。', '同一個地方反覆出錯，練得一肚子氣。']); afx = {s: 4}; }
     else if (aid.startsWith('prac_')) t = pick([`你把${FS.SK[aid.slice(5)][0]}的功夫從頭磨了一遍。`, '一遍又一遍，手上漸漸有了感覺。', '練到後來，有些地方忽然通了。']);
     outcome({fx: capA(afx), sk, tg: a.tg, love: a.love, t});
     if (a.run) RUN[a.run](a, {lk});
     skCtx = '';
-    if (!S.pend && !S.fight && Math.random() < (a.p ?? .3) * .65) { if (!drawCard(a.at || lk)) { /* 沒有可用事件 */ } }
+    // 只為了「遇到事」而去的地方（看船看人、看告示）：一定會有點什麼，抽不到事件就給一則消息或小收穫
+    const bare = !a.run && !(a.sk && Object.keys(a.sk).length) && !(a.fx && Object.keys(a.fx).length) && !a.love;
+    if (!S.pend && !S.fight && (bare || Math.random() < (a.p ?? .3) * .65)) { if (!drawCard(a.at || lk) && bare) bareGain(lk, a); }
   });
 }
-function locText(lk, a) { return pick(((P().locT || {})[a.id]) || ['你忙了一陣子。', '日子就這樣過去了。', '這陣子沒什麼特別的事。']); }
+// 三個月內做過幾次同一件事（不含這次）
+function actRep(aid) { S.actLog = S.actLog || {}; const now = T(), L = (S.actLog[aid] || []).filter(t => now - t < 3); S.actLog[aid] = L.concat(now); for (const k in S.actLog) if (k !== aid && !S.actLog[k].some(t => now - t < 3)) delete S.actLog[k]; return L.length; }
+function bareGain(lk, a) {
+  const news = (P().locT || {}).news || [];
+  const r = Math.random();
+  if (r < .4 && news.length) { say('你在人群裡聽到一則消息：' + pick(news), {fx: {s: -2}}); apply({s: -2}); gainSk('talk', 1); }
+  else if (r < .7) { const k = a.id === 'notice' ? 'read' : 'talk'; gainSk(k, 1.5); say(a.id === 'notice' ? pick(['你把告示從頭念到尾，順便認了幾個生字。', '旁邊有人不識字，你念給他聽，他謝了你半天。']) : pick(['你留心看了一下午，記住了幾張常出沒的面孔、幾家常來的船號。', '看久了，你漸漸摸清這一帶誰管事、誰在混日子。']) ); }
+  else { apply({s: -3}); say(pick(['什麼事也沒碰上，倒是難得清閒了一回。', '你找了個陰涼處坐著，看人來人往，心裡靜了下來。']), {fx: {s: -3}}); }
+}
+// 地點行動的文字：先用城市寫好的；沒寫的，依這件事的效果組一句，不再出現「沒什麼特別的事」
+function locText(lk, a) {
+  const own = (P().locT || {})[a.id]; if (own && own.length) return pickFresh(own);
+  const sk = Object.keys(a.sk || {}).filter(k => FS.SK[k]), f = a.fx || {};
+  const head = pickFresh([`你${a.n.replace(/^去/, '去了')}。`, `這一趟${a.n.replace(/^去/, '')}，花了大半天。`, `你抽空${a.n.replace(/^去/, '去了')}。`]);
+  const body = sk.length ? pick([`${sk.map(k => FS.SK[k][0]).join('、')}上，多了點心得。`, `一面做，一面琢磨，${FS.SK[sk[0]][0]}的門道又摸熟了一些。`, `做得不算出色，但${FS.SK[sk[0]][0]}比上回順手。`]) : '';
+  const tail = f.s < 0 ? pick(['回來時，心裡鬆快了許多。', '一身的疲憊散了大半。']) : f.s > 0 ? pick(['累得不輕。', '回來時腰酸背痛。']) : f.h > 0 ? '身子養好了些。' : '';
+  return head + body + tail;
+}
+// 從一組文字裡挑一句，避開最近用過的
+function pickFresh(arr) { S.recentT = S.recentT || []; const fresh = arr.filter(t => !S.recentT.includes(t)); const t = pick(fresh.length ? fresh : arr); S.recentT = S.recentT.concat(t).slice(-24); return t; }
 // 工作
 function work() {
   const c = careerOf();
@@ -2223,10 +2282,10 @@ function openP(p) {
     if (Object.keys(S.org).length) h += `<h3>你加入的組織</h3><p class="sub">${Object.entries(S.org).map(([k, o]) => `${P().orgs[k].n}（聲望 ${o.rep}）`).join('、')}</p>`;
   }
   if (p === 'orgname') { const O = ORGT(S.pendOrg); h += `<h2>創立${esc(O.n)}</h2><p class="sub">${esc(O.d)}<br>花費 ${fmtW(O.p)} ${curN()}，好感最高的 ${O.mem} 位朋友會一起起頭。</p><div class="field"><input id="orgIn" maxlength="10" placeholder="${esc(O.ex)}"></div><button class="pb" data-foundgo>就叫這個名字</button>`; }
-  if (p === 'set') h += `<h2>設定</h2><p class="sub">進度存在這台裝置的瀏覽器裡。奇幻程度：${['', '寫實＋都市傳說', '民間傳說', '神怪'][S.fant]}。</p><button class="pb" data-reset style="background:var(--seal);color:#fbeee0">放棄這個家族，重新開始</button>`;
+  if (p === 'set') h += `<h2>設定</h2><p class="sub">進度存在這台裝置的瀏覽器裡。奇幻程度：${['', '寫實＋都市傳說', '民間傳說', '神怪'][S.fant]}。</p>${saveBox()}<h3>重新開始</h3><button class="pb" data-reset style="background:var(--seal);color:#fbeee0">放棄這個家族，重新開始</button>`;
   if (p === 'name') { const pn = S.pendName; h += `<h2>為作品命名</h2><p class="sub">${esc(pn.kind)}，${esc(pn.q)}。取個名字，它就會跟著你的名字流傳下去。</p><div class="field"><input id="nameIn" maxlength="10" placeholder="例如：秋水、回春"></div><button class="pb" data-named>就叫這個名字</button>`; }
   if (p === 'move') { h += `<h2>自創招式</h2><p class="sub">選三個部件，再替它取個名字。招式在交手時能用，越用越熟。</p><div class="field"><select id="mv1">${['刺', '劈', '掃', '擒拿', '連環'].map(x => `<option>${x}</option>`).join('')}</select><select id="mv2">${['快', '重', '巧', '詐'].map(x => `<option>${x}</option>`).join('')}</select><select id="mv3">${['破防', '連擊', '震懾', '反擊'].map(x => `<option>${x}</option>`).join('')}</select></div><div class="field"><input id="mvName" maxlength="8" placeholder="例如：寒江獨釣"></div><button class="pb" data-mvsave>創出這一招</button>`; }
-  $('pane').innerHTML = h; $('sheet').classList.add('on');
+  $('pane').innerHTML = h; $('sheet').classList.add('on'); if (p === 'set') bindSaveFile();
 }
 const closeP = () => $('sheet').classList.remove('on');
 
@@ -2241,6 +2300,7 @@ function bind() {
     const t = e.target; if (t.id === 'sheet' || t.closest('[data-x]')) return closeP();
     const g = t.closest('g[data-go]'); if (g) { travelTo(g.dataset.go); return; }
     const b = t.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    if (saveIO(d, b)) return;
     if (d.loc) { const [lk, aid] = d.loc.split(':'); locAct(lk, aid); }
     else if (d.car) setCar(d.car); else if (d.sub) setSub(d.sub); else if (d.subwork !== undefined) subWork(); else if (d.dropsub !== undefined) dropSub(); else if (d.exam !== undefined) takeExam(); else if (d.sp !== undefined) spAct(d.sp);
     else if (d.visit) visit(+d.visit);
@@ -2261,6 +2321,7 @@ function bind() {
   });
   $('newin').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (saveIO(b.dataset, b)) return;
     if (b.dataset.era !== undefined) { NG.bm = +$('bm').value; NG.bd = +$('bd').value; NG.era = +b.dataset.era; if (!eraOK(NG.place)) NG.place = 'suzhou'; NG.realm = null; NG.fate = null; renderNew(); return; }
     if (b.dataset.realm !== undefined) { NG.bm = +$('bm').value; NG.bd = +$('bd').value; NG.realm = b.dataset.realm; const first = Object.entries(FS.places).find(([, p]) => p.ok && realmOf(p) === NG.realm); if (first && realmOf(FS.places[NG.place]) !== NG.realm) { NG.place = first[0]; NG.fate = null; } renderNew(); }
     else if (b.dataset.ng) { const [k, v] = b.dataset.ng.split(':'); NG.bm = +$('bm').value; NG.bd = +$('bd').value; const was = NG[k]; NG[k] = k === 'fant' ? +v : v; if (k === 'trait' && NG.fate) { /* 只換個性，命盤其他部分（名字、出身、已選天賦）保留 */ const keep = NG.fate.tr.filter(t => t !== was && t !== v && FS.TR[t].o !== v && FS.TR[v].o !== t); const tr = [v].concat(keep).slice(0, 3); let g = 0; const keys = Object.keys(FS.TR); while (tr.length < 3 && g++ < 200) { const t = pick(keys); if (!tr.includes(t) && !tr.some(x => FS.TR[x].o === t || FS.TR[t].o === x)) tr.push(t); } NG.fate.tr = tr; } else if (!['fant', 'ori'].includes(k)) NG.fate = null; renderNew(); }

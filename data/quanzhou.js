@@ -82,7 +82,7 @@ const P = FS.places.quanzhou = {
     teahouse: {n: '茶館・廟埕戲棚', d: '泡一壺工夫茶、聽一段南管，廟埕上的梨園戲一唱就是整夜', acts: acts('teahouse').filter(a => ['tea', 'friends', 'opera', 'dice', 'tell', 'rehearse'].includes(a.id)).map(a => a.id === 'opera' ? Object.assign(a, {n: '看梨園戲', d: '音律；泉腔、南管'}) : a)},
     school: {n: '書院・私塾', d: '朱子在這裡講過學。讀書人念的是四書，心裡想的常常是海', acts: acts('school')},
     garden: {n: '士紳宅園', d: '紅磚大厝的庭院裡，士紳們喝茶、唱南管、談海上的生意', need: {any: [{flag: 'garden'}, {cls: ['q_shishen', 'q_haishang']}, {r: 45}]}, acts: acts('garden')},
-    outside: {n: '清源山・山村', d: '城北的清源山上有老君岩；再往山裡走，是梯田、茶園和客家人的土樓', acts: acts('outside').map(a => a.id === 'trip' ? Object.assign(a, {n: '上清源山走走'}) : a.id === 'temple_far' ? Object.assign(a, {n: '去湄洲媽祖廟進香'}) : a)}
+    outside: {n: '清源山・山村', d: '城北的清源山上有老君岩；再往山裡走，是梯田、茶園和客家人的土樓', acts: acts('outside').map(a => a.id === 'trip' ? Object.assign(a, {n: '上清源山走走'}) : a.id === 'temple_far' ? Object.assign(a, {n: '去城南天后宮燒香', d: '修行、減壓；泉州的天后宮香火最旺，想去湄洲祖廟得走「遠行」'}) : a)}
   },
   kid: Object.assign({_all: cp(SZ.kid._all)}, {
     q_taohai: [
