@@ -4,7 +4,7 @@
   const HN = {}, H = (id, list) => { FS.hist[id] = FS.hist[id] || []; list.forEach(c => { c.id = c.id || `dy3_${id}_${HN[id] = (HN[id] || 0) + 1}`; }); FS.hist[id].push(...list); };
   const C = (places, list) => list.forEach(c => FS.cards.push(Object.assign({place: places}, c)));
   const ALLCN = Object.keys(FS.ERA);
-  const CANAL = ['tianjin', 'linqing', 'jinan', 'yangzhou', 'suzhou', 'hangzhou'];
+  const CANAL = ['beijing', 'tianjin', 'linqing', 'yangzhou', 'suzhou', 'hangzhou'];
   const PORTS = ['guangzhou', 'fuzhou', 'quanzhou', 'zhangzhou', 'ningbo', 'songjiang'];
 
   /* 全國：嘉慶、道光、咸豐 */

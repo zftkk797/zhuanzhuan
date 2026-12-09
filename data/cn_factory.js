@@ -17,8 +17,22 @@ const NEUTRAL = [
   ['蘇州的船娘也很有名', '撐船載客，也替人運貨'], ['水磨調正在蘇州一帶興起', '跑碼頭、唱堂會，學戲苦，出名難'], ['蘇州的訟師天下聞名。', ''], ['蘇州的首飾，連京城的貴婦都愛', '嫁娶人家都要打一套'], ['蘇州的書坊刻得精，賣得遠', '刻時文、刻小說，考生和閒人都買'], ['萬曆年間蘇州打行橫行', '城裡的打行，有錢就能請'],
   ['從南京回來，你覺得蘇州小了一點', '從外頭回來，你覺得家鄉小了一點'], ['蘇州', '{城}'], ['在運河和湖上載客運貨。', '在河上載客運貨。'],
   ['滄浪社、聽雨詩社', '聽雨詩社、晚香社'], ['天平山腳下', '城外山腳下'], ['花轎抬過了城門', '花轎抬過了大街'], ['常熟', '鄰縣'], ['無錫、常州', '鄰近的州縣'],
-  ['無錫的談允賢就是一位女醫', '頭疼腦熱、跌打損傷，都要找你'], ['崑腔戲班', '戲班'], ['聽崑腔', '聽戲'], ['崑腔', '戲']
+  ['無錫的談允賢就是一位女醫', '頭疼腦熱、跌打損傷，都要找你'], ['崑腔戲班', '戲班'], ['聽崑腔', '聽戲'], ['崑腔', '戲'],
+  ['一匹宋錦', '一匹上好的錦緞'], ['跑無錫、常州', '跑鄰近的州縣']
 ];
+// 不在運河邊的城：運河、漕船換成一般的河和貨船（2026-12-09 試玩：泉州冒出運河、過閘）
+const CANAL = ['beijing', 'tianjin', 'linqing', 'yangzhou', 'suzhou', 'hangzhou', 'ningbo', 'songjiang', 'nanjing'];
+const RIVER = ['nanjing', 'yangzhou', 'hankou', 'chongqing', 'nanchang', 'jingdezhen', 'huizhou', 'hangzhou', 'guangzhou', 'guilin', 'chengdu'];
+const NOCANAL = [
+  ['一艘艘漕船從北邊下來，碼頭上忙成一片', '一艘艘貨船靠了岸，碼頭上忙成一片'], ['夕陽照在運河上', '夕陽照在河面上'], ['在運河上載貨', '在河上載貨'],
+  ['往來運河', '往來水陸'], ['運河上一半的船', '河上一半的船'], ['北上的漕船', '北上的船'], ['南下的漕船', '南下的船'], ['跟漕船北上', '跟船出了遠門'],
+  ['漕船', '貨船'], ['運河', '河'], ['過閘', '過關卡'], ['閘口', '關卡'], ['閘官', '巡檢']
+];
+const NORIVER = [['撐船、拉縴、看水路', '撐船、搖櫓、看水路'], ['拉縴', '搖櫓'], ['縴夫', '船工']];
+// 茶博士是江南、北方的叫法，別處叫跑堂的、茶房
+const NOTEA = [['茶博士', '跑堂的']];
+FS.CN_CANAL = CANAL; FS.CN_RIVER = RIVER;
+FS.cnMaps = (id, reg) => [].concat(CANAL.includes(id) ? [] : NOCANAL, CANAL.includes(id) || RIVER.includes(id) ? [] : NORIVER, ['jiangnan', 'north'].includes(reg) ? [] : NOTEA);
 const BAD = /蘇州|閶門|虎丘|太湖|寒山|姑蘇|山塘|玄妙觀|吳縣|吳中|胥口|滄浪|天平山|洞庭|常熟|無錫|崑腔|仇英/;
 function neutral(o, map) {
   if (typeof o === 'string') { let s = o; for (const [a, b] of map) if (s.includes(a)) s = s.split(a).join(b); return s; }
@@ -37,7 +51,7 @@ const ROUTES = {
 FS.CN_ROUTES = ROUTES;
 
 FS.cnCity = function (id, c) {
-  const map = NEUTRAL.concat([['{城}', c.n]]);
+  const map = NEUTRAL.concat(FS.cnMaps(id, c.region), [['{城}', c.n]]);
   const N = o => neutral(cp(o), map);
   // 職業
   const drop = ['weave', 'sea', 'yuegong', 'geji'].filter(x => !(c.keep || []).includes(x)).concat(c.drop || []);
@@ -85,6 +99,16 @@ FS.cnCity = function (id, c) {
   if (leak.length) (FS.LEAK = FS.LEAK || []).push(...leak);
   return P;
 };
+// 早期手做的三城（北京、泉州、寧波）也是從蘇州複製出來的，沒經過上面的替換。這裡補一次：
+// 只換蘇州的地名與運河字詞，各城自己寫的文字不受影響（自己的字本來就不含這些詞）。
+FS.cnNeutralize = function (id) {
+  const P = FS.places[id]; if (!P) return;
+  const map = NEUTRAL.concat(FS.cnMaps(id, P.region)).filter(([a]) => a !== '蘇州' || true);
+  const keep = ['moveTo', 'routes', 'name', 'look', 'foes'];
+  for (const k in P) if (!keep.includes(k)) P[k] = neutral(P[k], map);
+  P.voc = Object.assign({城: P.n}, P.voc || {});
+};
+['beijing', 'quanzhou', 'ningbo'].forEach(FS.cnNeutralize);
 // 工具：讓城市檔寫得短一點
 FS.cnG = G;
 FS.cnCar = (id, n, r, k, pay, d, req, more) => Object.assign({id, n, r, k, pay, fem: 'ok', d, req: req || {}, hint: Object.entries((req || {}).sk || {}).map(([s, v]) => `${FS.SK[s][0]} ${v}`).join('、')}, more || {});
