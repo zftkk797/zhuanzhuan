@@ -564,6 +564,7 @@ function monthly() {
   if (S.q.some(q => q.at <= T())) { runQ(); return; }
   const h = histDue(); if (h) { showCard(h); return; }
   if (!S.ended && T() >= 1912 * 12 + 1) { endQing(); return; }
+  if (FS.GAMBLE && gbMonth()) return;
   if (stage() === 'adult' && (S.staff || []).length && Math.random() < Math.min(.1, .03 + .015 * S.staff.length) && staffEv()) return;
   if (stage() !== 'baby' && Math.random() < (stage() === 'adult' ? .12 : .05) && npcCall()) return;
   if (stage() !== 'baby' && Math.random() < (stage() === 'adult' ? .2 : .08)) drawCard(null);
@@ -684,6 +685,183 @@ const BUILT = {
   },
   fightEnd() {}
 };
+/* ---------- 賭坊（第一批，資料在 data/gamble.js；只在中國各城啟用） ---------- */
+const GB = () => FS.GAMBLE;
+function gbC() { const c = S.c; c.gb = c.gb || {n: 0, net: 0, best: 0, worst: 0, sess: 0, v: {}, a: 0}; return c.gb; }
+const gbT = id => GB().tiers.find(t => t.id === id);
+const gbU = () => { const t = gbT(S.gbs.tier); return t.bets[1]; };
+function gbBanker() { try { const n = resNpc('banker'); return n && !n.hide ? n : null; } catch (e) { return null; } }
+function gbTierOK(t) {
+  if (age() < t.age) return false;
+  if (t.id === 'hall') return (gbC().v[S.place] || 0) >= 10 || S.c.w >= 20;
+  if (t.id === 'vip') { const b = gbBanker(); return (b && b.love >= 40) || S.c.w >= 200; }
+  return true;
+}
+const gbGames = tid => GB().games.filter(g => g.tiers.includes(tid) && (!g.y || (S.y >= g.y[0] && S.y <= g.y[1])) && (!g.place || g.place.includes(S.place)) && (!g.mo || g.mo.includes(S.m)));
+function gbAsk(t, opts, o) { S.pend = {built: 'gb', a: opts.map(x => x[1])}; push(Object.assign({k: 'ev', t, ch: opts.map(x => x[0]), sub: opts.map(x => x[2] || ''), dis: opts.map(x => !!x[3]), tag: '賭坊'}, o || {})); }
+function gbOpen() {
+  S.gbs = {r: 0, net: 0, mult: 1, sit: {}}; const g = gbC(); g.sess++; g.v[S.place] = (g.v[S.place] || 0) + 1; g.a += 2; g.last = T();
+  gbTiers();
+}
+function gbTiers() {
+  const opts = GB().tiers.map(t => { const ok = gbTierOK(t); const b = t.bets; return [t.n, 'tier:' + t.id, ok ? `押注 ${fmtW(b[0])}–${b[3] === 'all' ? '不設上限' : fmtW(b[3]) + ' ' + curN()}` : (age() < t.age ? '年紀太小，進不去' : t.why), !ok]; });
+  opts.push(['交給角色', 'quick', '隨手押一把，輸贏就看這一下'], ['離開', 'leave']);
+  gbAsk(`身上有 ${fmtW(S.c.w)} ${curN()}。你要往哪裡坐？`, opts);
+}
+function gbGameMenu() {
+  const t = gbT(S.gbs.tier), gs = gbGames(t.id);
+  if (gs.length === 1 && !S.gbs.game) { S.gbs.game = gs[0].id; return gbKind(); }
+  gbAsk(`${t.n}：${t.d}。`, gs.map(g => [g.n, 'game:' + g.id, g.d]).concat([['換一桌', 'tiers'], ['離開', 'leave']]));
+}
+function gbBets(kind) {
+  const t = gbT(S.gbs.tier), m = S.gbs.mult;
+  const opts = t.bets.map(b => b === 'all' ? [`全押（${fmtW(S.c.w)} ${curN()}）`, 'bet:all', '', S.c.w < t.bets[0]] : [`押 ${fmtW(b * m)} ${curN()}`, 'bet:' + b, m > 1 ? '加倍' : '', S.c.w < b * m]);
+  if (opts.every(o => o[3])) return gbBroke();
+  gbAsk(`押多少？${m > 1 ? '（說好了這把加倍）' : ''}`, opts.concat([['不押了', 'menu']]));
+}
+function gbBroke() {
+  const t = gbT(S.gbs.tier), opts = [['離開', 'leave']];
+  if (S.gbs.tier !== 'street') opts.unshift(['跟放印子錢的借', 'loan', `借 ${fmtW(gbLoanAmt())} ${curN()}，每月一成利`], ['換到小一點的桌子', 'tiers']);
+  gbAsk(`你摸摸口袋，連${t.n}最小的一注都押不起了。`, opts);
+}
+function gbKind() {
+  const g = S.gbs.game;
+  if (g === 'dx') {
+    const d = [1 + rnd(6), 1 + rnd(6), 1 + rnd(6)]; S.gbs.pre = d;
+    let hint = '';
+    if ((S.c.leg || []).includes('tingtou') && Math.random() < .7) { const tri = d[0] === d[1] && d[1] === d[2], sum = d[0] + d[1] + d[2]; hint = `\n你側耳一聽，${tri ? '三顆骰子撞得齊整整的——當心是圍骰' : sum >= 11 ? '骰子滾得發沉——這把多半是大' : '有一顆骰子發飄——這把多半是小'}。`; }
+    return gbAsk(`莊家搖了搖骰盅，往桌上一扣：「買定離手！」${hint}`, [['押大', 'kind:big', '十一到十七點，賠一倍'], ['押小', 'kind:small', '四到十點，賠一倍'], ['押圍骰', 'kind:tri', '三顆同點，賠三十倍'], ['不押了', 'menu']]);
+  }
+  if (g === 'fan') return gbAsk('攤官抓了一把銅錢扣在碗底：「開攤了，請下注！」', [1, 2, 3, 4].map(i => [`押${GB().num[i]}番`, 'kind:f' + i, '中了賠三倍，抽頭另計']).concat([['押一二角', 'kind:j12', '一或二都算贏，賠一倍'], ['押三四角', 'kind:j34', '三或四都算贏，賠一倍'], ['不押了', 'menu']]));
+  if (g === 'cri') return gbCri();
+}
+const gbDiceTxt = d => d.map(x => GB().num[x]).join('、');
+function gbReveal(bet) {
+  const s = S.gbs, t = gbT(s.tier); let win = 0, txt = '';
+  if (s.game === 'dx') {
+    const d = s.pre || [1 + rnd(6), 1 + rnd(6), 1 + rnd(6)], sum = d[0] + d[1] + d[2], tri = d[0] === d[1] && d[1] === d[2]; s.pre = null;
+    const res = tri ? '圍骰' : sum >= 11 ? '大' : '小';
+    if (s.kind === 'tri') win = tri ? bet * 30 : -bet; else win = !tri && ((s.kind === 'big') === (sum >= 11)) ? bet : -bet;
+    txt = `骰盅一掀：${gbDiceTxt(d)}，${sum} 點，${res}！${tri && s.kind !== 'tri' ? '莊家通殺。' : ''}`;
+  } else if (s.game === 'fan') {
+    const n = 20 + rnd(60), rem = n % 4 || 4, com = GB().fanCom[s.tier] || .1;
+    let hit = false, pay = 0;
+    if (s.kind[0] === 'f') { hit = +s.kind[1] === rem; pay = 3; } else { hit = s.kind.slice(1).includes(String(rem)); pay = 1; }
+    win = hit ? Math.round(bet * pay * (1 - com) * 1000) / 1000 : -bet;
+    txt = `開碗！攤官用竹籤四個一數，${n} 枚錢，最後剩下${GB().num[rem]}枚——${GB().num[rem]}番。${hit ? `你贏了，攤館抽了${Math.round(com * 100)}%的頭。` : ''}`;
+  }
+  gbSettle(win, txt);
+}
+function gbSettle(win, txt) {
+  const s = S.gbs, g = gbC();
+  win = Math.round(win * 1000) / 1000; s.r++; s.net += win; s.mult = 1; g.n++; g.net += win; g.a += .6;
+  if (win > g.best) g.best = win; if (win < g.worst) g.worst = win;
+  apply({w: win}); say(txt, {fx: {w: win}, tag: '賭坊'});
+  gbAfter();
+}
+function gbAfter() {
+  const s = S.gbs; if (!s) return;
+  if (s.r >= 10) { say('雞叫了，賭坊要收攤了。夥計把你們一個個請出門。'); return gbEnd(); }
+  if (Math.random() < .2 && gbSit()) return;
+  gbMenu();
+}
+function gbMenu() {
+  const s = S.gbs, opts = [];
+  if (s.game === 'cri') return gbCri();
+  if (s.bet && s.kind) { const b = s.bet === 'all' ? S.c.w : s.bet * s.mult; opts.push([`照樣再來（${gbKindN()}・${fmtW(b)}）`, 'again', '', S.c.w < b || S.c.w <= 0]); }
+  opts.push(['換個押法', 'game:' + s.game], ['換一桌', 'tiers'], ['離開', 'leave']);
+  gbAsk(`這一趟${s.net > 0 ? `贏了 ${fmtW(s.net)}` : s.net < 0 ? `輸了 ${fmtW(-s.net)}` : '不輸不贏'}，身上還有 ${fmtW(S.c.w)} ${curN()}。（第 ${s.r} 把，最多 10 把）`, opts);
+}
+function gbKindN() { const k = S.gbs.kind; return {big: '押大', small: '押小', tri: '押圍骰', j12: '一二角', j34: '三四角'}[k] || (k && k[0] === 'f' ? `${GB().num[+k[1]]}番` : ''); }
+function gbSit() {
+  const s = S.gbs, x = {S, tier: s.tier, game: s.game, net: s.net, r: s.r, u: gbU(), tal};
+  const pool = GB().sit.filter(c => !s.sit[c.id] && (!c.need || c.need(x)));
+  if (!pool.length) return false;
+  const c = pickW(pool, c => (c.w || 1) * (c.good && tal('t_gamble') ? 2 : 1)); s.sit[c.id] = 1;
+  const chs = c.ch.filter(o => !o.need || o.need(x));
+  S.pend = {built: 'gbsit', id: c.id, map: chs.map(o => c.ch.indexOf(o))};
+  push({k: 'ev', t: c.t, ch: chs.map(o => o.l), tag: '賭坊'});
+  return true;
+}
+function gbWu(o, u) { if (!o) return o; o = Object.assign({}, o); if (o.fx && o.fx.wu) { o.fx = Object.assign({}, o.fx); o.fx.wa = Math.round(o.fx.wu * u * 1000) / 1000; if (o.fx.wa < 0) o.fx.wa = -Math.min(S.c.w, -o.fx.wa); delete o.fx.wu; } if (o.ok) o.ok = gbWu(o.ok, u); if (o.no) o.no = gbWu(o.no, u); return o; }
+function gbLoanAmt() { const t = gbT(S.gbs ? S.gbs.tier : 'house'); return t.bets[2] === 'all' ? 100 : t.bets[2] * 2; }
+function gbLoan() { const a = gbLoanAmt(), c = S.c; c.gbD = c.gbD || {amt: 0, miss: 0}; c.gbD.amt = Math.round((c.gbD.amt + a) * 100) / 100; S.f.gb_debt = S.f.gb_debt ?? T(); apply({w: a}); sys(`你借了 ${fmtW(a)} ${curN()} 的印子錢。現在共欠 ${fmtW(c.gbD.amt)} ${curN()}，每月一成利。`); }
+function gbEnd() {
+  const s = S.gbs; if (!s) return; S.gbs = null; const g = gbC();
+  if (s.r) {
+    if (s.net > (g.bestS || 0)) g.bestS = s.net; if (s.net < (g.worstS || 0)) g.worstS = s.net;
+    const w0 = S.c.w - s.net;
+    if (s.net < 0 && w0 > 0 && -s.net >= w0 * .3) { for (const n of S.npcs) if (n.alive && ['配偶', '父親', '母親'].includes(n.rel)) n.love = clamp(n.love - 8, -100, 100); sys('這一趟輸掉了三成以上的家當。家裡人知道了，好些天沒給你好臉色。'); }
+    if (s.net < 0 && S.f.gb_addict !== undefined) apply({s: 4});
+  }
+  me(s.r ? (s.net > 0 ? `揣著贏來的 ${fmtW(s.net)} ${curN()}離開賭坊。` : s.net < 0 ? `輸了 ${fmtW(-s.net)} ${curN()}，悶著頭走出賭坊。` : '不輸不贏，拍拍衣服走出賭坊。') : '在賭坊裡轉了一圈，沒有下注就走了。');
+  if (!S.f.gb_addict && g.a >= 20) { S.f.gb_addict = T(); sys('你發覺自己一閒下來就想往賭坊跑。你染上賭癮了。'); }
+}
+function gbDo(a) {
+  const s = S.gbs; if (!s) return;
+  const [k, v] = a.split(':');
+  if (k === 'leave') return gbEnd();
+  if (k === 'quick') { S.gbs = null; return gambleQuick(); }
+  if (k === 'tiers') { s.game = null; s.kind = null; s.bet = null; return gbTiers(); }
+  if (k === 'tier') { s.tier = v; s.game = null; s.kind = null; s.bet = null; s.cri = null; return gbGameMenu(); }
+  if (k === 'game') { s.game = v; s.kind = null; s.bet = null; return gbKind(); }
+  if (k === 'menu') return gbMenu();
+  if (k === 'kind') { s.kind = v; return gbBets(); }
+  if (k === 'bet') { s.bet = v === 'all' ? 'all' : +v; const b = v === 'all' ? S.c.w : +v * s.mult; return gbReveal(b); }
+  if (k === 'again') { if (s.game === 'dx' && (S.c.leg || []).includes('tingtou')) return gbKind(); if (s.game === 'dx') { const d = [1 + rnd(6), 1 + rnd(6), 1 + rnd(6)]; s.pre = d; } const b = s.bet === 'all' ? S.c.w : s.bet * s.mult; return gbReveal(b); }
+  if (k === 'loan') { gbLoan(); return gbBets(); }
+  if (k === 'cri') return gbCriDo(v, a.split(':')[2]);
+}
+/* 鬥蟋蟀 */
+function gbCri() {
+  const s = S.gbs, c = S.c.cri, G = GB();
+  if (!c) return gbAsk('蟲館裡擺滿了瓦盆，滿屋子都是蟲叫。你手上還沒有蟲。', G.criBuy.map((b, i) => [`買一隻${b.n}（${fmtW(b.p)} ${curN()}）`, 'cri:buy:' + i, b.d, S.c.w < b.p]).concat([['到牆根草叢自己捉', 'cri:catch', '不花錢，捉不捉得到、捉到什麼看運氣'], ['換一桌', 'tiers'], ['離開', 'leave']]));
+  if (!s.opp) { const r = G.criOpp[s.tier]; s.opp = r[0] + rnd(r[1] - r[0] + 1); }
+  const look = G.criLook(clamp(s.opp + rnd(3) - 1, 1, 10)), t = gbT(s.tier);
+  const opts = t.bets.filter(b => b !== 'all').map(b => [`上盆鬥（押 ${fmtW(b)}）`, 'cri:fight:' + b, '', S.c.w < b]);
+  gbAsk(`你的「${c.n}」${c.w || c.l ? `（${c.w} 勝 ${c.l} 敗）` : ''}：${G.criLook(c.s)}。\n對手的蟲：${look}。${s.r ? `（第 ${s.r} 把，最多 10 把）` : ''}`, opts.concat([['不鬥，換個對手', 'cri:pass'], ['離開', 'leave']]));
+}
+function gbCriDo(v, x) {
+  const s = S.gbs, G = GB(), c = S.c;
+  const mk = st => { c.cri = {n: `${pick(G.criName)}「${pick(G.criNick)}」`, s: st, w: 0, l: 0}; };
+  if (v === 'buy') { const b = G.criBuy[+x]; if (c.w < b.p) return gbCri(); apply({w: -b.p}); mk(b.s[0] + rnd(b.s[1] - b.s[0] + 1)); say(`你挑了半天，買下一隻${b.n}，取名${c.cri.n}。`, {fx: {w: -b.p}}); return gbCri(); }
+  if (v === 'catch') { s.r++; if (Math.random() < .35) { say('你在牆根下趴了半夜，只捉到一身蚊子包。'); return s.r >= 10 ? gbEnd() : gbCri(); } mk(1 + Math.floor(Math.random() * Math.random() * 8)); say(`你循著叫聲翻開一塊磚，扣住了一隻，取名${c.cri.n}。`); return gbCri(); }
+  if (v === 'pass') { s.opp = null; s.r++; say('你看了看，搖搖頭，等下一個。'); return s.r >= 10 ? gbEnd() : gbCri(); }
+  if (v === 'fight') {
+    const bet = +x, my = c.cri, p = my.s / (my.s + s.opp), won = Math.random() < p; s.opp = null;
+    let txt = pick(won ? G.criFight.win : G.criFight.lose), win;
+    if (won) { win = Math.round(bet * (1 - G.criCom) * 1000) / 1000; my.w++; if (rnd(3) === 0 && my.s < 10) my.s++; txt += '蟲館抽了一成頭錢。'; }
+    else { win = -bet; my.l++; if (Math.random() < .35) { txt += `${my.n}再也沒爬起來。`; c.cri = null; } else { my.s = Math.max(1, my.s - 2); txt += `${my.n}被咬怕了，縮在罐子裡不肯出來。`; } }
+    S.gbs.kind = 'cri'; return gbSettle(win, txt);
+  }
+}
+/* 「交給角色」與外國城市：舊的一把定輸贏 */
+function gambleQuick() { const bet = Math.max(.2, Math.min(4, Math.round(S.c.w * .15 * 100) / 100)), dice = S.bag.q_dice; if (dice && Math.random() < .15) { take('q_dice'); const f = {w: -bet * 2, r: -15, h: -12}; apply(f); say('你的骰子被人識破了！你被痛打一頓，骰子也被搶走。', {fx: f}); return; } const r = roll('luk', 'guile', dice ? 6 : 9, trB('gamble')); const f = {w: r.ok ? bet : -bet}; apply(f); say(r.ok ? '手氣正旺，你贏了一把。' : '你輸了，悻悻然回家。', {fx: f, dice: r.txt}); }
+/* 傳說技能：一輩子最多三門，各種活動共用 */
+function legGain(id) {
+  const c = S.c; c.leg = c.leg || []; if (!FS.LEG[id] || c.leg.includes(id)) return false;
+  if (c.leg.length >= (FS.LEG_MAX || 3)) { sys(`你已經學會三門絕技，心裡再也裝不下第四門了。「${FS.LEG[id].n}」與你無緣。`); return false; }
+  c.leg.push(id); sys(`學會傳說技能「${FS.LEG[id].n}」：${FS.LEG[id].d}（${c.leg.length}/${FS.LEG_MAX || 3}）`); return true;
+}
+/* 每月：賭癮、印子錢、蟋蟀過冬 */
+function gbMonth() {
+  const c = S.c; if (!c) return false; const g = c.gb;
+  if (c.cri && !GB().games.find(x => x.id === 'cri').mo.includes(S.m)) { sys(`入冬了，你的蟋蟀${c.cri.n}${c.cri.w ? `（一生 ${c.cri.w} 勝）` : ''}沒能熬過寒夜。`); c.cri = null; }
+  if (g) {
+    if (g.last === undefined || T() - g.last >= 1) g.a = Math.max(0, g.a - 3);
+    if (S.f.gb_addict !== undefined) { apply({s: 1}); if (g.a <= 0) { delete S.f.gb_addict; sys('好久沒進賭坊了。你發覺自己不再想著骰子——賭癮總算戒掉了。'); } }
+  }
+  if (c.gbD && c.gbD.amt > 0 && stage() === 'adult') {
+    const d = c.gbD, it = Math.round(d.amt * .1 * 100) / 100;
+    S.pend = {built: 'gbdebt', it};
+    push({k: 'ev', tag: '印子錢', t: `放印子錢的又上門了，翻著小本子：「本錢 ${fmtW(d.amt)} ${curN()}，這個月的利錢 ${fmtW(it)}。」${d.miss ? `（已經拖了 ${d.miss} 回）` : ''}`, ch: [`全部還清（${fmtW(d.amt)}）`, `只付利錢（${fmtW(it)}）`, '躲起來'], dis: [c.w < d.amt, c.w < it, false]});
+    return true;
+  }
+  if (S.f.gb_addict !== undefined && stage() === 'adult' && !S.trav && FS.ERA && FS.ERA[S.place] && Math.random() < .3) {
+    S.pend = {built: 'gburge'}; push({k: 'ev', tag: '賭癮', t: pick(GB().urge), ch: ['去賭坊坐坐', '咬牙忍住']}); return true;
+  }
+  return false;
+}
 const PEND = {
   heart(pd, j) { const n = S.npcs.find(x => x.id === pd.id); if (!n) return; if (j === 0) { n.rel = '心儀對象'; n.love = Math.max(n.love, 35); say(`你開始找機會和${n.n}說話。`); } else { apply({s: 4}); say('你把那份心思收了起來。'); } },
   arr(pd, j) { const n = S.npcs.find(x => x.id === pd.id); if (!n) return;
@@ -696,6 +874,24 @@ const PEND = {
   over() { newGame(); },
   fight(pd, j) { fightRound(pd.opts[j]); }
 };
+PEND.gb = (pd, j) => gbDo(pd.a[j]);
+PEND.gbsit = (pd, j) => { const c = GB().sit.find(x => x.id === pd.id); if (!c || !S.gbs) return; resolve(gbWu(c.ch[pd.map[j]], gbU()), {tag: '賭坊'}); if (S.gbs && !S.pend) gbMenu(); };
+PEND.gbdebt = (pd, j) => { const d = S.c.gbD; if (!d) return;
+  if (j === 0 && S.c.w >= d.amt) { apply({w: -d.amt}); say(`你把 ${fmtW(d.amt)} ${curN()} 一文不少地點給他。他在本子上一筆勾銷：「痛快。」`, {fx: {w: -d.amt}}); delete S.c.gbD; delete S.f.gb_debt; return; }
+  if (j === 1 && S.c.w >= pd.it) { apply({w: -pd.it}); d.miss = 0; say('你付了利錢。他把錢掂了掂，揣進懷裡：「下個月再來。」本錢一文也沒少。', {fx: {w: -pd.it}}); return; }
+  d.amt = Math.round(d.amt * 1.1 * 100) / 100;
+  const r = roll('agi', 'guile', 8 + d.miss);
+  if (r.ok) { say(`你從後門溜了，躲到天黑才回家。可是利滾利，現在欠 ${fmtW(d.amt)} ${curN()} 了。`, {dice: r.txt, fx: {s: 5}}); apply({s: 5}); return; }
+  d.miss++; const f = {h: -7, s: 8, r: -3}; apply(f); for (const n of S.npcs) if (n.alive && ['配偶', '父親', '母親', '兒子', '女兒'].includes(n.rel)) n.love = clamp(n.love - 5, -100, 100);
+  say(`他們在家門口堵到了你，當著街坊的面一頓拳腳，家裡人嚇得不敢出聲。現在欠 ${fmtW(d.amt)} ${curN()}。`, {dice: r.txt, fx: f});
+  if (d.miss >= 3) { const take = Math.min(S.c.w, d.amt); S.c.w -= take; d.amt = Math.round((d.amt - take) * 100) / 100; let lost = '';
+    const ai = S.assets.findIndex(a => a.id !== 'house'); const k = ai >= 0 ? ai : S.assets.length - 1;
+    if (d.amt > 0 && k >= 0) { lost = S.assets[k].n || '田宅'; S.assets.splice(k, 1); d.amt = Math.round(d.amt * .5 * 100) / 100; }
+    sys(`拖了三回，債主帶人上門抄家：拿走了 ${fmtW(take)} ${curN()}${lost ? `，連${lost}也押去抵債` : ''}。${d.amt > 0 ? `還欠 ${fmtW(d.amt)} ${curN()}。` : '這筆債總算了了。'}`); d.miss = 0;
+    if (d.amt > 0 && !lost && S.c.w <= 0) { const f2 = {h: -8, s: 15, r: -6}; apply(f2); say('家裡已經榨不出油水。債主把你押到他的碼頭貨棧，做了三個月的苦工抵債，才放你回家。', {fx: f2}); d.amt = 0; }
+    if (d.amt <= 0) { delete S.c.gbD; delete S.f.gb_debt; } }
+};
+PEND.gburge = (pd, j) => { if (j === 0) { me('去賭坊坐坐。'); gbOpen(); } else { apply({s: 6}); if (S.c.gb) S.c.gb.a = Math.max(0, S.c.gb.a - 2); say('你在屋裡來回走了半夜，總算沒有出門。', {fx: {s: 6}}); } };
 function choose(i, j) {
   const m = S.log[i]; if (!m || m.done || !m.ch || !S.pend || (m.dis && m.dis[j])) return;
   if (S.log.lastIndexOf(m) !== S.log.length - 1 && !S.log.slice(i + 1).every(x => !x.ch)) { /* 只允許回答最新的問題 */ }
@@ -1039,7 +1235,8 @@ const RUN = FS.RUN = Object.assign(FS.RUN || {}, {
   stfRumor() { RUN.visRumor(); },
   stfPay(o) { const s = stfNow(); if (!s) return; const v = Math.round(s.wage * o.m * 100) / 100; if (v > 0) { const p = Math.min(S.c.w, v); apply({w: -p}); say('', {fx: {w: -p}}); } else { apply({w: -v}); say('', {fx: {w: -v}}); } },
   visDismiss() { const n = S.npcs.find(x => x.id === S.k.vis); if (n) { n.rel = '舊識'; n.love = -20; } },
-  gamble() { const bet = Math.max(.2, Math.min(4, Math.round(S.c.w * .15 * 100) / 100)), dice = S.bag.q_dice; if (dice && Math.random() < .15) { take('q_dice'); const f = {w: -bet * 2, r: -15, h: -12}; apply(f); say('你的骰子被人識破了！你被痛打一頓，骰子也被搶走。', {fx: f}); return; } const r = roll('luk', 'guile', dice ? 6 : 9, trB('gamble')); const f = {w: r.ok ? bet : -bet}; apply(f); say(r.ok ? '手氣正旺，你贏了一把。' : '你輸了，悻悻然回家。', {fx: f, dice: r.txt}); },
+  gamble() { if (FS.GAMBLE && FS.ERA && FS.ERA[S.place]) gbOpen(); else gambleQuick(); },
+  gbEnd() { gbEnd(); }, gbDouble() { if (S.gbs) S.gbs.mult = 2; }, gbLoan() { gbLoan(); }, gbLeg(o) { legGain(o.leg); },
   oddMerchant() { const id = pick(['q_dice', 'q_glass', 'q_thread', 'q_mirror']); S.q.unshift({built: 'buyRare', id, price: Math.max(8, Math.round(S.c.w * .3)), at: T()}); },
   dreamItem() { if (Math.random() < .3) { const id = pick(['q_dice', 'q_glass', 'q_thread', 'q_mirror']); gain(id); say(`那是一件奇物：${FS.IT[id].n}。`, {it: id, cls: 'lore'}); } else { gain('herb'); say('只是一把帶著露水的草藥。', {it: 'herb'}); } },
   // 結識一個人：性別依玩家性向（媒妁 mm:1 一律異性；卡片寫死「她／他」的用 g）；年紀相近、至少 15；不會心動的對象改用交友的文字
@@ -1994,6 +2191,8 @@ function openP(p) {
     if (ROOM) h += ROOM.btn();
     h += S.dyn.length ? `<div class="grid">${S.dyn.map((d, i) => `<div class="it"><b>第 ${i + 1} 代・${esc(d.nick ? `「${d.nick}」` : '')}${esc(d.n)}</b><small>${d.y0}–${d.y1}，享年 ${d.age}<br>${esc(d.job || '無固定營生')}・家產 ${fmtW(d.w)}</small></div>`).join('')}</div>` : '<p class="sub">第一代的故事還在書寫中。</p>';
     h += `<h3>家族特長</h3><div class="grid">${Object.entries(FS.PERK).map(([k, x]) => `<div class="it ${S.perks[k] ? 'cur' : ''}"><b>${x.n}</b><small>${x.d}<br>聲望 ${x.cost}</small>${S.perks[k] ? '' : `<button class="pb alt" data-perk="${k}" ${S.renown >= x.cost ? '' : 'disabled'}>解鎖</button>`}</div>`).join('')}</div>`;
+    { const gx = c.gb; if (gx && gx.n) h += `<h3>賭坊</h3><div class="grid"><div class="it"><b>這輩子押了 ${gx.n} 把</b><small>總輸贏 ${gx.net >= 0 ? '贏' : '輸'} ${fmtW(Math.abs(gx.net))} ${curN()}<br>單把最多贏 ${fmtW(gx.best)}、最多輸 ${fmtW(-gx.worst)}<br>一趟最多贏 ${fmtW(gx.bestS || 0)}、最多輸 ${fmtW(-(gx.worstS || 0))}${S.f.gb_addict !== undefined ? '<br>染上了賭癮' : ''}${c.gbD && c.gbD.amt > 0 ? `<br>欠印子錢 ${fmtW(c.gbD.amt)} ${curN()}` : ''}${c.cri ? `<br>養著蟋蟀${esc(c.cri.n)}（${c.cri.w} 勝 ${c.cri.l} 敗）` : ''}</small></div></div>`; }
+    if ((c.leg || []).length) h += `<h3>傳說技能 ${c.leg.length}/${FS.LEG_MAX || 3}</h3><p class="sub">一輩子最多學三門，各種活動共用，不會傳給下一代。</p><div class="grid">${c.leg.map(k => `<div class="it cur"><b>${esc(FS.LEG[k].n)}</b><small>${esc(FS.LEG[k].d)}</small></div>`).join('')}</div>`;
     h += `<h3>成就 ${Object.keys(S.ach).length}/${ACH.length}</h3><div class="grid">${ACH.map(([id, n, d]) => `<div class="it ${S.ach[id] ? 'cur' : 'lock'}"><b>${n}</b><small>${d}</small></div>`).join('')}</div>`;
   }
   if (p === 'trip' && Object.keys(MAPD().nodes).length) h += mapPanel();
@@ -2078,7 +2277,7 @@ function newGame() { S = null; try { localStorage.removeItem(KEY); localStorage.
 const ROOM = FS.roomMake ? FS.roomMake({get S() { return S; }, sys, push, esc, clamp, careerOf, age, fmtW, E, afterDeath}) : null;
 
 // 給測試用
-FS._t = {RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
+FS._t = {gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
 
 indexCards(); bind();
 load();
