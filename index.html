@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浮生錄</title>
+<meta name="claude:search" content="A historical life simulator set from the year 1500, played as a chat-style journal on a phone. Roll a fate chart with a birthplace, gender, birthday and one chosen trait, then live through infancy, childhood by season and adulthood by month with three actions each month, visiting city locations where varied story cards appear. Skills grow by use, careers unlock through upbringing and connections, and the family passes to an heir. Similar to text life-sim and dynasty games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 沉穩、有歷史的重量，像隨手記下的人生簿
+   IDEA: 宣紙上的人生記事，命運以朱印落款
+   PICTURE: 記事本身；頂端是人物、年月與狀態
+   COLOUR and TYPE: 宣紙米白、墨黑、朱砂紅；Noto Serif TC
+   LAYOUT: 頂欄固定、中間記事捲動、底部行動與分頁 */
+:root{color-scheme:light dark;--bg:light-dark(#f3ecdf,#15120e);--ink:light-dark(#221d17,#ede4d4);--mute:light-dark(#776c5e,#a39784);--card:light-dark(#fbf7ef,#201b15);--line:light-dark(#ddd2bf,#3a3227);--seal:#b3322a;--top:light-dark(#2a241d,#0d0b08);--gold:#d9a441;--me:light-dark(#e9dcc3,#3a3022);--ok:#3f8f5b;--bad:#c0392b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Serif TC","Songti TC","PMingLiU",serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:560px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<style>
+.top{background:var(--top);color:#f1e7d6;padding:10px 16px 10px}
+.r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.nm{font-size:20px;font-weight:900;line-height:1.15}
+.nm small{font-size:13px;font-weight:400;opacity:.75;margin-left:6px}
+.when{font-size:13px;white-space:nowrap;border:1px solid rgba(241,231,214,.35);padding:1px 8px;border-radius:4px}
+.r2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:3px 0 7px;font-size:13px;opacity:.92}
+.r2 b{font-size:20px;color:var(--gold);font-weight:900;margin-right:3px;white-space:nowrap}
+.bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bar b{display:flex;justify-content:space-between;font-size:13px;font-weight:400}
+.track{height:5px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;margin-top:2px}
+.fill{height:100%;border-radius:5px;transition:width .4s}
+</style>
+<header class="top">
+ <div class="r1"><div class="nm" id="nm">轉轉</div><div class="when" id="when"></div></div>
+ <div class="r2"><span id="job"></span><span><b id="money"></b><span id="cur"></span></span></div>
+ <div class="bars" id="bars"></div>
+</header>
+
+<style>
+.log{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:9px}
+.yr{align-self:center;font-size:13px;color:var(--mute);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1px 14px;margin-top:6px}
+.msg{display:flex;gap:8px;align-items:flex-end;max-width:92%;animation:pop .22s ease-out}
+.av{flex:none;width:30px;height:30px;border-radius:4px;background:var(--seal);color:#fbeee0;display:grid;place-items:center;font-weight:900;font-size:15px}
+.bub{background:var(--card);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:9px 13px;white-space:pre-line}
+.me{align-self:flex-end}.me .bub{background:var(--me);border-color:transparent;border-radius:14px 4px 14px 14px}
+.hist .bub{border-left:3px solid var(--gold)}
+.lore .bub{border-left:3px solid #6b5ca5}
+.tag{display:block;font-size:13px;color:var(--mute)}
+.fx{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;white-space:normal}
+.fx i{font-style:normal;font-size:13px;padding:0 7px;border-radius:3px;background:var(--bg);white-space:nowrap}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.dice{display:block;font-size:13px;color:var(--mute);margin-top:4px;white-space:normal}
+.choices{display:flex;flex-direction:column;gap:6px;margin-top:8px;white-space:normal}
+.choices button{min-height:44px;border-radius:6px;border:1.5px solid var(--ink);padding:7px 12px;text-align:start;font-weight:700}
+.choices button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.choices button:disabled{opacity:.35;cursor:default}
+.sys{align-self:center;font-size:13px;color:var(--mute);text-align:center;max-width:92%;white-space:pre-line}
+@keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+</style>
+<main class="log" id="log" aria-live="polite"></main>
+
+<style>
+.dock{border-top:1px solid var(--line);background:var(--card);padding:8px 12px calc(6px + env(safe-area-inset-bottom))}
+.aprow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.dots{display:flex;gap:5px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--seal)}
+.dot.on{background:var(--seal)}
+.mini{min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.act{min-height:50px;border-radius:6px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-weight:700;padding:4px}
+.act small{font-weight:400;font-size:13px;color:var(--mute);text-align:center}
+.act.wide{grid-column:1/-1;min-height:54px;background:var(--seal);color:#fbeee0;border:0}
+.act:disabled{opacity:.35}
+.ppl{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}.pp{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px dashed var(--line);border-radius:6px}.pp b{font-size:13.5px;white-space:nowrap}.pp small{flex:1;font-size:12px;color:var(--mute,#8a7a66);line-height:1.3}.pp .mini{flex:none}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:4px}
+.tab{min-height:42px;font-size:14px;color:var(--mute);position:relative}
+.tab .badge{position:absolute;top:4px;right:calc(50% - 22px);min-width:16px;height:16px;border-radius:8px;background:var(--seal);color:#fff;font-size:11px;line-height:16px;padding:0 4px}
+</style>
+<nav class="dock">
+ <div class="aprow" id="aprow"></div>
+ <div class="acts" id="acts"></div>
+ <div class="tabs" id="tabs">
+  <button class="tab" data-p="me">角色</button>
+  <button class="tab" data-p="ppl">人際</button>
+  <button class="tab" data-p="bag">行囊</button>
+  <button class="tab" data-p="opp">機會<span class="badge" id="oppN" hidden></span></button>
+  <button class="tab" data-p="book">史冊</button>
+  <button class="tab" data-p="set">設定</button>
+ </div>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(15,10,5,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.pane{background:var(--card);width:100%;max-width:560px;max-height:86dvh;overflow-y:auto;border-radius:14px 14px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.pane h2{margin:0 0 2px;font-size:21px}
+.pane h3{margin:16px 0 6px;font-size:16px}
+.sub{margin:0 0 10px;color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.it{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);display:flex;flex-direction:column}
+.it b{display:block}.it small{color:var(--mute);font-size:13px;display:block;flex:1}
+.it.lock{opacity:.5}.it.cur{border-color:var(--seal);border-width:2px}
+.pb{margin-top:6px;min-height:42px;width:100%;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:700}
+.pb:disabled{opacity:.3;cursor:default}
+.pb.alt{background:none;border:1.5px solid var(--ink);color:var(--ink)}
+.close{float:right;min-height:44px;min-width:44px;font-size:22px;color:var(--mute)}
+.traits{display:flex;flex-wrap:wrap;gap:6px}
+.trait{border:1px solid var(--line);border-radius:4px;padding:2px 9px;font-size:14px;background:var(--bg)}
+.trait small{color:var(--mute)}
+.attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 16px;font-size:15px}
+.attrs div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.sk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px;font-size:14px}
+.sk div{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sk i{font-style:normal;color:var(--mute);font-size:12px}
+.prow{display:flex;gap:14px;align-items:flex-start}
+.map{display:block;width:100%;max-width:420px;height:auto;margin:6px auto;border:1px solid var(--line);border-radius:10px}
+.prow svg{flex:none;width:96px;height:120px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.look{font-size:14px;line-height:1.7}
+.field{display:flex;gap:8px;margin:8px 0}
+.field input,.field select{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px}
+</style>
+<div class="sheet" id="sheet"><div class="pane" id="pane"></div></div>
+
+<style>
+.new{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;display:none}
+.new.on{display:block}
+.newin{max-width:560px;margin:0 auto;padding:26px 18px 40px}
+.newin h1{font-size:40px;line-height:1.05;margin:0 0 6px;font-weight:900}
+.newin h1 span{color:var(--seal)}
+.lede{color:var(--mute);margin:0 0 16px}
+.newin h3{margin:18px 0 6px}
+.opt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;text-align:start;background:var(--card);min-height:44px}
+.card b{display:block;font-size:16px}.card small{color:var(--mute);font-size:13px;display:block}
+.card[aria-pressed=true]{border-color:var(--seal);box-shadow:inset 0 0 0 1px var(--seal)}
+.card:disabled{opacity:.45;cursor:default}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg .card{flex:1 1 90px;text-align:center}
+.fate{border:2px solid var(--seal);border-radius:10px;padding:14px;background:var(--card);margin-top:10px}
+.fate h4{margin:0 0 6px;font-size:18px}
+.go{margin-top:14px;width:100%;min-height:52px;border-radius:8px;background:var(--seal);color:#fbeee0;font-size:18px;font-weight:900}
+.go.alt{background:none;border:1.5px solid var(--seal);color:var(--seal);font-size:16px;min-height:46px}
+</style>
+<div class="new" id="new"><div class="newin" id="newin"></div></div>
+</div>
+<script src="data/core.js"></script>
+<script src="data/suzhou.js"></script>
+<script src="data/suzhou_cards.js"></script>
+<script src="data/suzhou_story.js"></script>
+<script src="data/suzhou_more.js"></script>
+<script src="data/visit.js"></script>
+<script src="data/suzhou_world.js"></script>
+<script src="data/suzhou_more2.js"></script>
+<script src="data/suzhou_world2.js"></script>
+<script src="data/kyoto.js"></script>
+<script src="data/kyoto_cards.js"></script>
+<script src="data/kyoto_story.js"></script>
+<script src="data/kyoto_world.js"></script>
+<script src="data/kyoto_more2.js"></script>
+<script src="data/kyoto_world2.js"></script>
+<script src="data/europe_common.js"></script>
+<script src="data/florence.js"></script>
+<script src="data/florence_cards.js"></script>
+<script src="data/florence_story.js"></script>
+<script src="data/florence_world.js"></script>
+<script src="data/florence_more2.js"></script>
+<script src="data/florence_world2.js"></script>
+<script src="data/ottoman_common.js"></script>
+<script src="data/istanbul.js"></script>
+<script src="data/istanbul_cards.js"></script>
+<script src="data/istanbul_story.js"></script>
+<script src="data/istanbul_world.js"></script>
+<script src="data/istanbul_more2.js"></script>
+<script src="data/istanbul_world2.js"></script>
+<script src="data/beijing.js"></script>
+<script src="data/beijing_cards.js"></script>
+<script src="data/beijing_world.js"></script>
+<script src="data/beijing_more2.js"></script>
+<script src="data/beijing_world2.js"></script>
+<script src="data/quanzhou.js"></script>
+<script src="data/quanzhou_cards.js"></script>
+<script src="data/ningbo.js"></script>
+<script src="data/ningbo_cards.js"></script>
+<script src="data/china_share.js"></script>
+<script src="data/cn_factory.js"></script>
+<script src="data/cn_regions.js"></script>
+<script src="data/cn_jiangnan.js"></script>
+<script src="data/cn_north.js"></script>
+<script src="data/cn_northwest.js"></script>
+<script src="data/cn_south.js"></script>
+<script src="data/cn_central.js"></script>
+<script src="data/cn_southwest.js"></script>
+<script src="data/cn_goods.js"></script>
+<script src="data/cn_deep.js"></script>
+<script src="data/cn_deep_jiangnan.js"></script>
+<script src="data/cn_deep_north.js"></script>
+<script src="data/cn_deep_northwest.js"></script>
+<script src="data/cn_deep_south.js"></script>
+<script src="data/cn_deep_central.js"></script>
+<script src="data/cn_deep_southwest.js"></script>
+<script src="data/life.js"></script>
+<script src="data/map.js"></script>
+<script src="data/eras.js"></script>
+<script src="data/dyn_1.js"></script>
+<script src="data/dyn_2.js"></script>
+<script src="data/dyn_3.js"></script>
+<script src="data/dyn_4.js"></script>
+<script src="data/era_apply.js"></script>
+<script src="data/room.js"></script>
+<script src="room.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
