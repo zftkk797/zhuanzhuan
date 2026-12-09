@@ -77,3 +77,8 @@ FS.ERA_SWAP = [
     }
   }
 })();
+/* 說親的卡（2026-12-09）：文字裡有說親、提親、媒人上門的，標上 marry，引擎依身分決定能不能出現（data/ident.js）。 */
+(() => {
+  const re = /說親|提親|說媒|媒人上門|議親|相親|親事|婚約/;
+  for (const c of FS.cards.concat(FS.VISIT || [])) if (!c.marry && c.at !== 'work' && re.test(c.t || '')) c.marry = 1;
+})();
