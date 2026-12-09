@@ -12,6 +12,7 @@ const $ = id => document.getElementById(id);
 const fmtW = v => { v = Math.round(v * 100) / 100; return Math.abs(v) >= 10 ? Math.round(v).toLocaleString() : v.toFixed(v % 1 ? 2 : 0).replace(/\.?0+$/, '') || '0'; };
 
 let S = null;
+let TALK = null; // 人物個性與說話互動（talk.js），引擎最後才接上
 const E = FS.E = {};
 const P = () => FS.places[S.place];
 // 出身所在的城：c.cls 是這座城 cls 陣列的索引，客居或定居他城後仍以出生地為準
@@ -557,6 +558,7 @@ function monthly() {
   if (S.q.some(q => q.at <= T())) { runQ(); return; }
   const h = histDue(); if (h) { showCard(h); return; }
   if (!S.ended && T() >= 1912 * 12 + 1) { endQing(); return; }
+  if (TALK && TALK.month()) return;
   if (stage() === 'adult' && (S.staff || []).length && Math.random() < Math.min(.1, .03 + .015 * S.staff.length) && staffEv()) return;
   if (stage() !== 'baby' && Math.random() < (stage() === 'adult' ? .12 : .05) && npcCall()) return;
   if (stage() !== 'baby' && Math.random() < (stage() === 'adult' ? .2 : .08)) drawCard(null);
@@ -1062,7 +1064,7 @@ function court(id) {
 function visit(id) {
   const n = S.npcs.find(x => x.id === id); if (!n || !canAct()) return; closeP(); S.routine = null;
   act(() => {
-    me(`去看看${n.rel}${n.n}。`);
+    me(`去看看${n.rel}${n.n}。`); if (TALK) TALK.recall(n);
     S.k.vis = n.id; n.vs = n.vs || {};
     // 來得太勤，效果打折
     const often = n.lastV !== undefined && T() - n.lastV < 3; n.lastV = T();
@@ -1207,6 +1209,7 @@ function afterDeath() {
 }
 PEND.over = () => newGame();
 PEND.relic = (pd, j) => ROOM.pick(pd, j);
+PEND.talk = (pd, j) => TALK && TALK.pick(pd, j);
 function succeed(n) {
   const old = S.c, a = npcAge(n), born = n.born || [];
   const c = {n: n.n, sur: n.sur || old.sur, g: n.g, bT: n.bT, bd: 1 + rnd(28), zod: zodFor(P(), Math.floor(n.bT / 12), n.bT % 12), zb: {}, cls: old.cls, bp: old.bp, born, tr: rollTraits(), a: newAttrs(born, old.a), sk: {}, h: 88, s: 15, r: Math.round(old.r * .5), w: Math.round(old.w * .85 * 100) / 100 * (S.perks.trade ? 1.1 : 1), car: null, rank: 0, cxp: 0, edu: Math.random() < P().cls[old.cls].edu[n.g] + .25 || !!S.perks.books, ori: n.ori, oriK: 0, look: newLook(old.look), nick: '', aim: null, aimDone: [], br: null, brY: 0, widow: 0, lifeMod: 0, alone: 0};
@@ -1913,7 +1916,7 @@ function openP(p) {
   if (p === 'ppl') {
     const alive = S.npcs.filter(n => n.alive && !n.gone && !n.hide), dead = S.npcs.filter(n => !n.alive && !n.gone && !n.hide);
     const ok = single() && !(careerOf() && careerOf().cel) && a >= 15;
-    h += `<h2>人際</h2><p class="sub">「相處」可以請客、送禮、一起出遊、找對方幫忙。好感 50 以上、沒有血緣的人，可以向對方表露心意；成了心儀對象、好感 60 以上就能提親或表明心意。各花 1 點行動力。</p><div class="grid">${alive.map(n => { let btn = ''; if (n.rel === '心儀對象' && ok && stage() === 'adult') btn = n.love >= 60 ? `<button class="pb" data-prop="${n.id}" ${canAct() ? '' : 'disabled'}>${n.g === c.g ? '表明心意' : '提親'}</button>` : `<button class="pb alt" data-court="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>追求</button>`; if (!btn && stage() === 'adult' && npcAge(n) >= 6) btn = `<button class="pb alt" data-visit="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>拜訪</button>`; if (stage() === 'adult' && npcAge(n) >= 6 && !n.res) btn += `<button class="pb alt" data-hang="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>相處</button>`; if (canConfess(n)) btn += `<button class="pb alt" data-confess="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>表露心意</button>`; return `<div class="it"><b>${esc(n.n)}</b><small>${esc(n.rel)}・${n.g === 'm' ? '男' : '女'}・${npcAge(n)} 歲<br>${esc(n.look || '')}<br>好感 ${n.love}${n.rel === '伴侶' ? '・秘密關係' : ''}</small>${btn}</div>`; }).join('') || '<p class="sub">身邊還沒有什麼人。</p>'}</div>`;
+    h += `<h2>人際</h2><p class="sub">「說話」可以誇讚、開玩笑、調情、訴苦、吵架、道歉，對方的個性、喜好和記憶都會影響結果；熟了才看得出對方喜歡什麼、有什麼心事。「相處」可以請客、送禮、一起出遊、找對方幫忙。好感 50 以上、沒有血緣的人，可以向對方表露心意；成了心儀對象、好感 60 以上就能提親或表明心意。各花 1 點行動力。</p><div class="grid">${alive.map(n => { let btn = ''; if (n.rel === '心儀對象' && ok && stage() === 'adult') btn = n.love >= 60 ? `<button class="pb" data-prop="${n.id}" ${canAct() ? '' : 'disabled'}>${n.g === c.g ? '表明心意' : '提親'}</button>` : `<button class="pb alt" data-court="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>追求</button>`; const tv = !TALK || TALK.canVisit(n); if (!btn && stage() === 'adult' && npcAge(n) >= 6 && tv) btn = `<button class="pb alt" data-visit="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>拜訪</button>`; if (TALK && stage() === 'adult' && npcAge(n) >= 6 && !n.res) btn += `<button class="pb alt" data-talk="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>說話</button>`; if (stage() === 'adult' && npcAge(n) >= 6 && !n.res && tv) btn += `<button class="pb alt" data-hang="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>相處</button>`; if (canConfess(n)) btn += `<button class="pb alt" data-confess="${n.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>表露心意</button>`; return `<div class="it"><b>${esc(n.n)}</b><small>${esc(n.rel)}・${n.g === 'm' ? '男' : '女'}・${npcAge(n)} 歲<br>${esc(n.look || '')}<br>好感 ${n.love}${n.rel === '伴侶' ? '・秘密關係' : ''}${TALK ? '<br>' + TALK.info(n) : ''}</small>${btn}</div>`; }).join('') || '<p class="sub">身邊還沒有什麼人。</p>'}</div>`;
     const partner = S.npcs.find(n => n.alive && (n.rel === '伴侶' || n.rel === '配偶'));
     if (stage() === 'adult' && a >= 25 && ((partner && partner.rel === '伴侶') || (partner && heirs().length === 0 && a >= 32) || (!partner && a >= 35))) h += `<h3>過繼</h3><div class="it"><b>從族裡過繼一個孩子</b><small>讓家族有人傳承，花一成家產。</small><button class="pb" data-adopt ${canAct() && S.ap > 0 ? '' : 'disabled'}>過繼</button></div>`;
     if (dead.length) h += `<h3>故人</h3><p class="sub">${dead.map(n => esc(n.rel + ' ' + n.n)).join('、')}</p>`;
@@ -1980,7 +1983,7 @@ function bind() {
     else if (d.car) setCar(d.car); else if (d.sub) setSub(d.sub); else if (d.subwork !== undefined) subWork(); else if (d.dropsub !== undefined) dropSub(); else if (d.exam !== undefined) takeExam(); else if (d.sp !== undefined) spAct();
     else if (d.visit) visit(+d.visit);
     else if (d.hang) hang(+d.hang); else if (d.chat) chatStaff(+d.chat);
-    else if (d.meet) meetRes(d.meet); else if (d.trip) startTrip(d.trip); else if (d.go) travelTo(d.go); else if (d.settle !== undefined) settle(); else if (d.move) relocate(d.move); else if (d.confess) confess(+d.confess); else if (d.mvforget !== undefined) forgetMove(+d.mvforget);
+    else if (d.meet) meetRes(d.meet); else if (d.trip) startTrip(d.trip); else if (d.go) travelTo(d.go); else if (d.settle !== undefined) settle(); else if (d.move) relocate(d.move); else if (d.confess) confess(+d.confess); else if (d.talk && TALK) TALK.talk(+d.talk); else if (d.mvforget !== undefined) forgetMove(+d.mvforget);
     else if (d.hire) { const [cid, y] = d.hire.split(':').map(Number); hire(cid, y); } else if (d.fire) fire(+d.fire); else if (d.renew) renew(+d.renew);
     else if (d.bbuy) buyBiz(d.bbuy); else if (d.bsell) sellBiz(d.bsell); else if (d.bup) bizUp(d.bup); else if (d.insp !== undefined) inspect(); else if (d.spend) bigSpend(d.spend); else if (d.ped) buyPed(d.ped);
     else if (d.found) { S.pendOrg = d.found; openP('orgname'); } else if (d.foundgo !== undefined) { const nm = ($('orgIn').value || '').trim(); if (nm) foundOrg(S.pendOrg, nm); }
@@ -2011,10 +2014,13 @@ function newGame() { S = null; try { localStorage.removeItem(KEY); localStorage.
 // 小房間（room.js）：把引擎的工具交給它
 const ROOM = FS.roomMake ? FS.roomMake({get S() { return S; }, sys, push, esc, clamp, careerOf, age, fmtW, E, afterDeath}) : null;
 
+// 人物個性與說話互動（talk.js）
+TALK = FS.talkMake ? FS.talkMake({get S() { return S; }, T, P, pick, rnd, clamp, esc, push, say, sys, me, roll, outcome, resolve, apply, realFx, act, canAct, closeP, stage, age, npcAge, has, skl, single, attracted, checkHeart, mkNpc, npcName, rollOri, visGroup, NOROM, eraOf, curN, chkHint, tgHint, tagStress, RUN}) : null;
+
 // 給測試用
-FS._t = {gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
+FS._t = {TALK, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
 
 indexCards(); bind();
 load();
-if (S && S.c && S.v === 2) { S.home = S.home || S.place; if (!S.c.bp && !S.moved) S.c.bp = S.home; S.fant = 3; draw(); finish(); } else newGame();
+if (S && S.c && S.v === 2) { S.home = S.home || S.place; if (!S.c.bp && !S.moved) S.c.bp = S.home; S.fant = 3; if (TALK) TALK.boot(); draw(); finish(); } else newGame();
 }
