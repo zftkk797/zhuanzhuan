@@ -7,7 +7,10 @@ const AK = Object.keys(FS.A), SKK = Object.keys(FS.SK);
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// 時代物換字（data/era_items.js 的 FS.ERA_SWAP）：大明城市裡，年份還沒到的東西在畫面上換成當時的說法
+const ERA_RE = FS.ERA_SWAP && FS.ERA_SWAP.length ? new RegExp(FS.ERA_SWAP.map(x => x[0]).join('|'), 'g') : null;
+const eraTx = t => !ERA_RE || typeof S === 'undefined' || !S || !S.y || !S.place || (FS.places[S.place] || {}).nat !== 'ming' ? t : t.replace(ERA_RE, w => { const x = FS.ERA_SWAP.find(z => z[0] === w); return x && S.y < x[1] ? x[2] : w; });
+const esc = v => eraTx(String(v)).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const fmtW = v => { v = Math.round(v * 100) / 100; return Math.abs(v) >= 10 ? Math.round(v).toLocaleString() : v.toFixed(v % 1 ? 2 : 0).replace(/\.?0+$/, '') || '0'; };
 
