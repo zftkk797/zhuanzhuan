@@ -807,7 +807,7 @@ function gbTierOK(t) {
   if (t.id === 'vip') { const b = gbBanker(); return (b && b.love >= 40) || S.c.w >= 200; }
   return true;
 }
-const gbGames = tid => GB().games.filter(g => g.tiers.includes(tid) && (!g.y || (S.y >= g.y[0] && S.y <= g.y[1])) && (!g.place || g.place.includes(S.place)) && (!g.mo || g.mo.includes(S.m)));
+const gbGames = tid => GB().games.filter(g => g.tiers.includes(tid) && (!g.y || (S.y >= g.y[0] && S.y <= g.y[1])) && (!g.place || g.place.includes(S.place)) && (!g.mo || g.mo.includes(S.m)) && (!g.av || g.av.some(([y0, pl]) => S.y >= y0 && (!pl || pl.includes(S.place)))));
 function gbAsk(t, opts, o) { S.pend = {built: 'gb', a: opts.map(x => x[1])}; push(Object.assign({k: 'ev', t, ch: opts.map(x => x[0]), sub: opts.map(x => x[2] || ''), dis: opts.map(x => !!x[3]), tag: '賭坊'}, o || {})); }
 function gbOpen() {
   S.gbs = {r: 0, net: 0, mult: 1, sit: {}}; const g = gbC(); g.sess++; g.v[S.place] = (g.v[S.place] || 0) + 1; g.a += 2; g.last = T();
@@ -824,10 +824,10 @@ function gbGameMenu() {
   gbAsk(`${t.n}：${t.d}。`, gs.map(g => [g.n, 'game:' + g.id, g.d]).concat([['換一桌', 'tiers'], ['離開', 'leave']]));
 }
 function gbBets(kind) {
-  const t = gbT(S.gbs.tier), m = S.gbs.mult;
-  const opts = t.bets.map(b => b === 'all' ? [`全押（${fmtW(S.c.w)} ${curN()}）`, 'bet:all', '', S.c.w < t.bets[0]] : [`押 ${fmtW(b * m)} ${curN()}`, 'bet:' + b, m > 1 ? '加倍' : '', S.c.w < b * m]);
+  const t = gbT(S.gbs.tier), m = S.gbs.mult, mj = S.gbs.game === 'mj', need = mj ? 8 : 1;
+  const opts = t.bets.filter(b => !(mj && b === 'all')).map(b => b === 'all' ? [`全押（${fmtW(S.c.w)} ${curN()}）`, 'bet:all', '', S.c.w < t.bets[0]] : [mj ? `底注 ${fmtW(b * m)} ${curN()}` : `押 ${fmtW(b * m)} ${curN()}`, 'bet:' + b, mj ? `要帶 ${fmtW(b * m * need)} ${curN()}上桌；和得大或放炮，一把能輸贏十幾注` : m > 1 ? '加倍' : '', S.c.w < b * m * need]);
   if (opts.every(o => o[3])) return gbBroke();
-  gbAsk(`押多少？${m > 1 ? '（說好了這把加倍）' : ''}`, opts.concat([['不押了', 'menu']]));
+  gbAsk(`${mj ? '打多大的底？' : '押多少？'}${m > 1 ? '（說好了這把加倍）' : ''}`, opts.concat([['不押了', 'menu']]));
 }
 function gbBroke() {
   const t = gbT(S.gbs.tier), opts = [['離開', 'leave']];
@@ -844,10 +844,13 @@ function gbKind() {
   }
   if (g === 'fan') return gbAsk('攤官抓了一把銅錢扣在碗底：「開攤了，請下注！」', [1, 2, 3, 4].map(i => [`押${GB().num[i]}番`, 'kind:f' + i, '中了賠三倍，抽頭另計']).concat([['押一二角', 'kind:j12', '一或二都算贏，賠一倍'], ['押三四角', 'kind:j34', '三或四都算贏，賠一倍'], ['不押了', 'menu']]));
   if (g === 'cri') return gbCri();
+  if (g === 'pg' || g === 'mj') { S.gbs.kind = g; return gbBets(); }
 }
 const gbDiceTxt = d => d.map(x => GB().num[x]).join('、');
 function gbReveal(bet) {
   const s = S.gbs, t = gbT(s.tier); let win = 0, txt = '';
+  if (s.game === 'pg') return pgDeal(bet);
+  if (s.game === 'mj') return mjStart(bet);
   if (s.game === 'dx') {
     const d = s.pre || [1 + rnd(6), 1 + rnd(6), 1 + rnd(6)], sum = d[0] + d[1] + d[2], tri = d[0] === d[1] && d[1] === d[2]; s.pre = null;
     const res = tri ? '圍骰' : sum >= 11 ? '大' : '小';
@@ -878,11 +881,11 @@ function gbAfter() {
 function gbMenu() {
   const s = S.gbs, opts = [];
   if (s.game === 'cri') return gbCri();
-  if (s.bet && s.kind) { const b = s.bet === 'all' ? S.c.w : s.bet * s.mult; opts.push([`照樣再來（${gbKindN()}・${fmtW(b)}）`, 'again', '', S.c.w < b || S.c.w <= 0]); }
+  if (s.bet && s.kind) { const b = s.bet === 'all' ? S.c.w : s.bet * s.mult; opts.push([`照樣再來（${gbKindN()}・${fmtW(b)}）`, 'again', '', S.c.w < b * (s.game === 'mj' ? 8 : 1) || S.c.w <= 0]); }
   opts.push(['換個押法', 'game:' + s.game], ['換一桌', 'tiers'], ['離開', 'leave']);
   gbAsk(`這一趟${s.net > 0 ? `贏了 ${fmtW(s.net)}` : s.net < 0 ? `輸了 ${fmtW(-s.net)}` : '不輸不贏'}，身上還有 ${fmtW(S.c.w)} ${curN()}。（第 ${s.r} 把，最多 10 把）`, opts);
 }
-function gbKindN() { const k = S.gbs.kind; return {big: '押大', small: '押小', tri: '押圍骰', j12: '一二角', j34: '三四角'}[k] || (k && k[0] === 'f' ? `${GB().num[+k[1]]}番` : ''); }
+function gbKindN() { const k = S.gbs.kind; return {big: '押大', small: '押小', tri: '押圍骰', j12: '一二角', j34: '三四角', pg: '牌九', mj: '再打一把'}[k] || (k && k[0] === 'f' ? `${GB().num[+k[1]]}番` : ''); }
 function gbSit() {
   const s = S.gbs, x = {S, tier: s.tier, game: s.game, net: s.net, r: s.r, u: gbU(), tal};
   const pool = GB().sit.filter(c => !s.sit[c.id] && (!c.need || c.need(x)));
@@ -908,7 +911,7 @@ function gbEnd() {
   if (!S.f.gb_addict && g.a >= 20) { S.f.gb_addict = T(); sys('你發覺自己一閒下來就想往賭坊跑。你染上賭癮了。'); }
 }
 function gbDo(a) {
-  const s = S.gbs; if (!s) return;
+  const s = S.gbs; if (!s || !a) return;
   const [k, v] = a.split(':');
   if (k === 'leave') return gbEnd();
   if (k === 'quick') { S.gbs = null; return gambleQuick(); }
@@ -921,6 +924,147 @@ function gbDo(a) {
   if (k === 'again') { if (s.game === 'dx' && (S.c.leg || []).includes('tingtou')) return gbKind(); if (s.game === 'dx') { const d = [1 + rnd(6), 1 + rnd(6), 1 + rnd(6)]; s.pre = d; } const b = s.bet === 'all' ? S.c.w : s.bet * s.mult; return gbReveal(b); }
   if (k === 'loan') { gbLoan(); return gbBets(); }
   if (k === 'cri') return gbCriDo(v, a.split(':')[2]);
+  if (k === 'pgs') return pgSettle(v);
+  if (k === 'mj') return mjDo(v, a.split(':')[2]);
+}
+/* 牌九（三十二張骨牌，配前後兩道，與莊家比） */
+const PGT = [['天牌', 6, 6, 1, '天'], ['天牌', 6, 6, 1, '天'], ['地牌', 1, 1, 2, '地'], ['地牌', 1, 1, 2, '地'], ['人牌', 4, 4, 3, '人'], ['人牌', 4, 4, 3, '人'], ['和牌', 1, 3, 4, '和'], ['和牌', 1, 3, 4, '和'], ['梅花', 5, 5, 5, '梅'], ['梅花', 5, 5, 5, '梅'], ['長三', 3, 3, 6, '長'], ['長三', 3, 3, 6, '長'], ['板凳', 2, 2, 7, '板凳'], ['板凳', 2, 2, 7, '板凳'], ['斧頭', 5, 6, 8, '斧頭'], ['斧頭', 5, 6, 8, '斧頭'], ['紅頭十', 4, 6, 9, '紅頭'], ['紅頭十', 4, 6, 9, '紅頭'], ['高腳七', 1, 6, 10, '高腳'], ['高腳七', 1, 6, 10, '高腳'], ['零霖六', 1, 5, 11, '零霖'], ['零霖六', 1, 5, 11, '零霖'], ['雜九', 4, 5, 12, '雜九'], ['雜九', 3, 6, 12, '雜九'], ['雜八', 3, 5, 13, '雜八'], ['雜八', 2, 6, 13, '雜八'], ['雜七', 3, 4, 14, '雜七'], ['雜七', 2, 5, 14, '雜七'], ['雜五', 2, 3, 16, '雜五'], ['雜五', 1, 4, 16, '雜五'], ['二四', 2, 4, 15, '至尊'], ['丁三', 1, 2, 17, '至尊']];
+const PG_PAIR = ['至尊', '天', '地', '人', '和', '梅', '長', '板凳', '斧頭', '紅頭', '高腳', '零霖', '雜九', '雜八', '雜七', '雜五'];
+const PG_PN = {至尊: '至尊寶', 天: '雙天', 地: '雙地', 人: '雙人', 和: '雙和', 梅: '雙梅', 長: '雙長三', 板凳: '雙板凳', 斧頭: '雙斧頭', 紅頭: '雙紅頭', 高腳: '雙高腳', 零霖: '雙零霖', 雜九: '雜九對', 雜八: '雜八對', 雜七: '雜七對', 雜五: '雜五對'};
+const pgN = i => { const t = PGT[i]; return t[4].startsWith('雜') ? `${t[0]}（${GB().num[t[1]]}${GB().num[t[2]]}）` : t[0]; };
+function pgVal(i, j) {
+  const a = PGT[i], b = PGT[j];
+  if (a[4] === b[4]) return {c: 4, s: 16 - PG_PAIR.indexOf(a[4]), hi: 0, n: PG_PN[a[4]]};
+  const big = [a, b].find(t => t[4] === '天') || [a, b].find(t => t[4] === '地'), oth = big && (big === a ? b : a);
+  if (big && oth[4] === '雜九') return {c: 3, s: big[4] === '天' ? 2 : 1, hi: 0, n: big[4] + '王'};
+  if (big && (oth[4] === '人' || oth[4] === '雜八')) return {c: 2, s: big[4] === '天' ? 2 : 1, hi: 0, n: big[4] + '槓'};
+  const va = a[4] === '至尊' ? [3, 6] : [a[1] + a[2]], vb = b[4] === '至尊' ? [3, 6] : [b[1] + b[2]];
+  let p = 0; for (const x of va) for (const y of vb) p = Math.max(p, (x + y) % 10);
+  return {c: 1, s: p, hi: 20 - Math.min(a[3], b[3]), n: p ? `${'〇一二三四五六七八九'[p]}點` : '癟十'};
+}
+const pgKey = v => v.c * 10000 + v.s * 100 + v.hi;
+// 玩家（a）勝莊家（b）才算贏；同點同大牌、王槓相同、癟十相同，一律算莊家贏
+const pgBeat = (a, b) => a.c !== b.c ? a.c > b.c : a.s !== b.s ? a.s > b.s : a.c === 1 && a.s > 0 && a.hi > b.hi;
+function pgSplits(h) {
+  const out = [], seen = {};
+  for (const [x, y, z, w] of [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]]) {
+    let f = [h[x], h[y]], r = [h[z], h[w]], fv = pgVal(...f), rv = pgVal(...r);
+    if (pgKey(fv) > pgKey(rv)) { [f, r] = [r, f]; [fv, rv] = [rv, fv]; }
+    const k = f.map(pgN).sort().join() + '|' + r.map(pgN).sort().join(); if (seen[k]) continue; seen[k] = 1;
+    out.push({f, r, fv, rv});
+  }
+  return out;
+}
+const pgHouse = h => pgSplits(h).sort((p, q) => pgKey(q.fv) - pgKey(p.fv) || pgKey(q.rv) - pgKey(p.rv))[0];
+const pgTxt = sp => `前道 ${sp.f.map(pgN).join('＋')}＝${sp.fv.n}｜後道 ${sp.r.map(pgN).join('＋')}＝${sp.rv.n}`;
+function pgDeal(bet) {
+  const s = S.gbs, d = [...Array(32).keys()]; for (let i = 31; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  s.pg = {me: d.slice(0, 4), bk: d.slice(4, 8), bet};
+  const sps = pgSplits(s.pg.me);
+  let hint = ''; if ((S.c.leg || []).includes('kanpai')) hint = `\n你瞄了莊家一眼，他手上是：${s.pg.bk.map(pgN).join('、')}。`;
+  gbAsk(`莊家把骨牌碼成一排，分給你四張：${s.pg.me.map(pgN).join('、')}。\n兩張配一道，小的放前、大的放後，各和莊家的前後道比。兩道都贏才贏，一贏一輸打和；點數相同，莊家贏。${hint}`, sps.map((sp, i) => [pgTxt(sp), 'pgs:' + i]).concat([['照莊家的配法配', 'pgs:h']]));
+}
+function pgSettle(v) {
+  const s = S.gbs, pg = s.pg; if (!pg) return gbMenu(); s.pg = null;
+  const sps = pgSplits(pg.me), me = v === 'h' ? pgHouse(pg.me) : sps[+v] || sps[0], bk = pgHouse(pg.bk);
+  const wf = pgBeat(me.fv, bk.fv), wr = pgBeat(me.rv, bk.rv), win = wf && wr ? pg.bet : !wf && !wr ? -pg.bet : 0;
+  gbSettle(win, `莊家開牌：${pgTxt(bk)}。\n前道${wf ? '贏' : '輸'}，後道${wr ? '贏' : '輸'}——${win > 0 ? '兩道全贏！' : win < 0 ? '兩道都輸，莊家收走了你的錢。' : '一贏一輸，打和。'}`);
+}
+/* 叉麻雀（一百三十六張，四人摸打；這時還叫麻雀，民國以後才叫麻將） */
+const MJN = (() => { const n = ['一', '二', '三', '四', '五', '六', '七', '八', '九'], a = []; for (const s of ['萬', '筒', '索']) for (let i = 0; i < 9; i++) a.push(n[i] + s); return a.concat(['東風', '南風', '西風', '北風', '紅中', '發財', '白板']); })();
+const MJS = ['你', '下家', '對家', '上家'];
+const mjCnt = h => { const c = new Array(34).fill(0); for (const t of h) c[t]++; return c; };
+function mjSets(c, need) {
+  const i = c.findIndex(x => x > 0); if (i < 0) return need === 0; if (need <= 0) return false;
+  if (c[i] >= 3) { c[i] -= 3; const ok = mjSets(c, need - 1); c[i] += 3; if (ok) return true; }
+  if (i < 27 && i % 9 <= 6 && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; const ok = mjSets(c, need - 1); c[i]++; c[i + 1]++; c[i + 2]++; if (ok) return true; }
+  return false;
+}
+function mjWin(h, m) { const need = 4 - m.length; if (h.length !== need * 3 + 2) return false; const c = mjCnt(h); for (let i = 0; i < 34; i++) if (c[i] >= 2) { c[i] -= 2; const ok = mjSets(c, need); c[i] += 2; if (ok) return true; } return false; }
+function mjFan(h, m) {
+  let f = 1; const nm = [], all = h.concat(...m.map(x => x.t)), su = new Set(all.filter(t => t < 27).map(t => Math.floor(t / 9))), hon = all.some(t => t >= 27), c = mjCnt(h);
+  if (!su.size) { f += 6; nm.push('字一色'); } else if (su.size === 1 && !hon) { f += 4; nm.push('清一色'); } else if (su.size === 1) { f += 2; nm.push('混一色'); }
+  if (m.every(x => x.k === 'pong') && c.every(x => !x || x === 2 || x === 3) && c.filter(x => x === 2).length === 1) { f += 2; nm.push('碰碰和'); }
+  if (!m.length) { f += 1; nm.push('門前清'); }
+  for (let t = 31; t < 34; t++) if (c[t] >= 3 || m.some(x => x.k === 'pong' && x.t[0] === t)) { f += 1; nm.push(MJN[t] + '刻'); }
+  return {f: Math.min(f, 8), nm};
+}
+function mjKeep(h, t) { const c = mjCnt(h); let v = (c[t] - 1) * 3; if (t < 27) { const r = t % 9; for (const d of [-2, -1, 1, 2]) if (r + d >= 0 && r + d <= 8) v += c[t + d] * (Math.abs(d) === 1 ? 2 : 1); if (r >= 2 && r <= 6) v += .5; } else if (t >= 31) v += .3; return v; }
+const mjRank = h => [...new Set(h)].sort((a, b) => mjKeep(h, a) - mjKeep(h, b) || b - a);
+const mjAiPong = (h, t) => true;
+function mjChows(h, t) { if (t >= 27) return []; const c = mjCnt(h), r = t % 9, out = []; for (const s of [t - 2, t - 1, t]) { const sr = r - (t - s); if (sr < 0 || sr > 6) continue; const need = [s, s + 1, s + 2].filter(x => x !== t); if (need.every(x => c[x] > 0)) out.push(s); } return out; }
+function mjHand(h) { const s = [...h].sort((a, b) => a - b), g = []; for (const [n, lo, hi] of [['萬', 0, 9], ['筒', 9, 18], ['索', 18, 27]]) { const x = s.filter(t => t >= lo && t < hi); if (x.length) g.push(x.map(t => MJN[t][0]).join('') + n); } const hn = s.filter(t => t >= 27); if (hn.length) g.push(hn.map(t => MJN[t]).join(' ')); return g.join('｜'); }
+function mjStart(bet) {
+  const w = []; for (let t = 0; t < 34; t++) for (let k = 0; k < 4; k++) w.push(t);
+  for (let i = w.length - 1; i > 0; i--) { const j = rnd(i + 1); [w[i], w[j]] = [w[j], w[i]]; }
+  const mj = S.gbs.mj = {w, h: [[], [], [], []], m: [[], [], [], []], d: [[], [], [], []], cur: rnd(4), bet, msg: [], auto: 0};
+  for (let k = 0; k < 13; k++) for (let p = 0; p < 4; p++) mj.h[p].push(w.pop());
+  mj.msg.push(`四人坐定，擲骰定莊，${mj.cur ? MJS[mj.cur] + '坐莊' : '你坐莊'}。`);
+  mjRun();
+}
+function mjRun() {
+  const mj = S.gbs && S.gbs.mj; if (!mj) return; let g = 0;
+  while (g++ < 500) {
+    const p = mj.cur, nd = mj.nd; mj.nd = 0;
+    if (!nd) { if (!mj.w.length) return mjEnd(-1, -1, 0); mj.drawn = mj.w.pop(); mj.h[p].push(mj.drawn); }
+    if (!nd && mjWin(mj.h[p], mj.m[p])) { if (p || mj.auto) return mjEnd(p, -1, 1); return mjAsk('tsumo'); }
+    if (p === 0 && !mj.auto) return mjAsk('disc');
+    if (mjDisc(p, mjRank(mj.h[p])[0])) return;
+  }
+}
+function mjDisc(p, t) {
+  const mj = S.gbs.mj, h = mj.h[p]; mj.nd = 0; h.splice(h.indexOf(t), 1); mj.d[p].push(t); if (p) mj.msg.push(`${MJS[p]}打出${MJN[t]}`);
+  for (let k = 1; k < 4; k++) { const q = (p + k) % 4; if (mjWin(mj.h[q].concat([t]), mj.m[q])) { if (q === 0 && !mj.auto) { mj.rx = {p, t, ron: 1}; mjAsk('react'); return true; } mj.h[q].push(t); mjEnd(q, p, 0); return true; } }
+  return mjClaims(p, t, 1);
+}
+function mjClaims(p, t, askMe) {
+  const mj = S.gbs.mj;
+  if (askMe && p !== 0) { const canP = mjCnt(mj.h[0])[t] >= 2, ch = p === 3 ? mjChows(mj.h[0], t) : [];
+    if (mj.auto) { if (canP && mjAiPong(mj.h[0], t)) { mjPong(0, p, t); return false; } if (ch.length) { mjChow(0, p, t, ch[0]); return false; } }
+    else if (canP || ch.length) { mj.rx = {p, t}; mjAsk('react'); return true; } }
+  for (let k = 1; k < 4; k++) { const q = (p + k) % 4; if (q && mjCnt(mj.h[q])[t] >= 2 && mjAiPong(mj.h[q], t)) { mjPong(q, p, t); return false; } }
+  const nx = (p + 1) % 4; if (nx) { const ch = mjChows(mj.h[nx], t); if (ch.length) { mjChow(nx, p, t, ch[0]); return false; } }
+  mj.cur = nx; return false;
+}
+function mjChow(q, p, t, st) { const mj = S.gbs.mj; for (const y of [st, st + 1, st + 2]) if (y !== t) mj.h[q].splice(mj.h[q].indexOf(y), 1); mj.m[q].push({k: 'chow', t: [st, st + 1, st + 2]}); mj.d[p].pop(); if (q) mj.msg.push(`${MJS[q]}吃了${MJN[t]}`); mj.cur = q; mj.nd = 1; }
+function mjPong(q, p, t) { const mj = S.gbs.mj; for (let i = 0; i < 2; i++) mj.h[q].splice(mj.h[q].indexOf(t), 1); mj.m[q].push({k: 'pong', t: [t, t, t]}); mj.d[p].pop(); mj.msg.push(`${MJS[q]}碰了${MJN[t]}`); mj.cur = q; mj.nd = 1; }
+function mjAsk(kind) {
+  const mj = S.gbs.mj, h = mj.h[0], mel = mj.m[0].length ? `\n亮出的牌：${mj.m[0].map(x => mjHand(x.t)).join('、')}` : '';
+  const head = mj.msg.length ? mj.msg.slice(-9).join('，') + '。\n' : ''; mj.msg = [];
+  const hand = `你的牌：${mjHand(h)}${mel}\n牌牆還剩 ${mj.w.length} 張。`;
+  if (kind === 'tsumo') return gbAsk(`${head}你摸到一張${MJN[mj.drawn]}——${hand}\n這手牌可以和了！`, [['自摸，和了！', 'mj:tsumo'], ['不和，繼續打', 'mj:skip']]);
+  if (kind === 'react') { const {p, t, ron} = mj.rx, o = [];
+    if (ron) o.push([`和！（${MJS[p]}放炮）`, 'mj:ron']);
+    if (p && mjCnt(h)[t] >= 2) o.push([`碰${MJN[t]}`, 'mj:pong']);
+    if (p === 3) for (const s of mjChows(h, t)) o.push([`吃（${[s, s + 1, s + 2].map(x => MJN[x][0]).join('')}${MJN[t].slice(1)}）`, 'mj:chi:' + s]);
+    o.push(['不要', 'mj:pass']);
+    return gbAsk(`${head}${hand}`, o); }
+  const sug = mjRank(h).slice(0, 4);
+  gbAsk(`${head}${mj.drawn !== undefined && !mj.nd ? '' : ''}${hand}\n該你打牌了。`, sug.map(t => [`打${MJN[t]}`, 'mj:d:' + t]).concat([['看全部的牌…', 'mj:all'], ['這把交給角色打完', 'mj:auto']]));
+}
+function mjDo(v, x) {
+  const mj = S.gbs && S.gbs.mj; if (!mj) return gbMenu();
+  if (v === 'all') { const ds = [...new Set(mj.h[0])].sort((a, b) => a - b); return gbAsk(`你的牌：${mjHand(mj.h[0])}。要打哪一張？`, ds.map(t => [`打${MJN[t]}`, 'mj:d:' + t]).concat([['返回', 'mj:back']])); }
+  if (v === 'back') return mjAsk('disc');
+  if (v === 'auto') { mj.auto = 1; me('交給角色去打。'); if (mjDisc(0, mjRank(mj.h[0])[0])) return; return mjRun(); }
+  if (v === 'd') { const t = +x; if (!mj.h[0].includes(t)) return mjAsk('disc'); if (mjDisc(0, t)) return; return mjRun(); }
+  if (v === 'tsumo') return mjEnd(0, -1, 1);
+  if (v === 'skip') return mjAsk('disc');
+  const {p, t} = mj.rx || {}; mj.rx = null; if (t === undefined) return mjRun();
+  if (v === 'ron') { mj.h[0].push(t); return mjEnd(0, p, 0); }
+  if (v === 'pong') { mjPong(0, p, t); return mjAsk('disc'); }
+  if (v === 'chi') { mjChow(0, p, t, +x); return mjAsk('disc'); }
+  if (v === 'pass') { for (let k = 1; k < 4; k++) { const q = (p + k) % 4; if (q && mjWin(mj.h[q].concat([t]), mj.m[q])) { mj.h[q].push(t); return mjEnd(q, p, 0); } } if (mjClaims(p, t, 0)) return; return mjRun(); }
+}
+function mjEnd(w, from, self) {
+  const mj = S.gbs.mj, u = mj.bet, head = mj.msg.length ? mj.msg.slice(-6).join('，') + '。\n' : ''; S.gbs.mj = null;
+  if (w < 0) return gbSettle(0, `${head}牌摸完了，誰也沒和——荒牌，這把不算。`);
+  const {f, nm} = mjFan(mj.h[w], mj.m[w]), full = mjHand(mj.h[w].concat(...mj.m[w].map(x => x.t))), com = GB().mjCom || .05;
+  let win;
+  if (w === 0) win = Math.round((self ? 6 : 4) * u * f * (1 - com) * 1000) / 1000;
+  else win = -u * f * (self || from === 0 ? 2 : 1);
+  const who = w === 0 ? '你' : MJS[w];
+  gbSettle(win, `${head}${who}${self ? '自摸' : '和了'}${from >= 0 ? `（${from === 0 ? '你' : MJS[from]}放炮）` : ''}！${full}，${nm.join('、') || '平和'}，${f} 番。${w === 0 ? `館裡抽了${Math.round(com * 100)}%的頭錢。` : from === 0 ? '這一炮是你放的，你得賠雙份。' : ''}`);
 }
 /* 鬥蟋蟀 */
 function gbCri() {
@@ -1090,7 +1234,7 @@ PEND.gbdebt = (pd, j) => { const d = S.c.gbD; if (!d) return;
   if (j === 0 && S.c.w >= d.amt) { apply({w: -d.amt}); say(`你把 ${fmtW(d.amt)} ${curN()} 一文不少地點給他。他在本子上一筆勾銷：「痛快。」`, {fx: {w: -d.amt}}); delete S.c.gbD; delete S.f.gb_debt; return; }
   if (j === 1 && S.c.w >= pd.it) { apply({w: -pd.it}); d.miss = 0; say('你付了利錢。他把錢掂了掂，揣進懷裡：「下個月再來。」本錢一文也沒少。', {fx: {w: -pd.it}}); return; }
   d.amt = Math.round(d.amt * 1.1 * 100) / 100;
-  const r = roll('agi', 'guile', 8 + d.miss);
+  const r = roll('str', 'guile', 8 + d.miss);
   if (r.ok) { say(`你從後門溜了，躲到天黑才回家。可是利滾利，現在欠 ${fmtW(d.amt)} ${curN()} 了。`, {dice: r.txt, fx: {s: 5}}); apply({s: 5}); return; }
   d.miss++; const f = {h: -7, s: 8, r: -3}; apply(f); for (const n of S.npcs) if (n.alive && ['配偶', '父親', '母親', '兒子', '女兒'].includes(n.rel)) n.love = clamp(n.love - 5, -100, 100);
   say(`他們在家門口堵到了你，當著街坊的面一頓拳腳，家裡人嚇得不敢出聲。現在欠 ${fmtW(d.amt)} ${curN()}。`, {dice: r.txt, fx: f});
@@ -2525,7 +2669,7 @@ const ROOM = FS.roomMake ? FS.roomMake({get S() { return S; }, sys, push, esc, c
 TALK = FS.talkMake ? FS.talkMake({get S() { return S; }, T, P, pick, rnd, clamp, esc, push, say, sys, me, roll, outcome, resolve, apply, realFx, act, canAct, closeP, stage, age, npcAge, has, skl, single, attracted, checkHeart, mkNpc, npcName, rollOri, visGroup, NOROM, eraOf, curN, chkHint, tgHint, tagStress, RUN}) : null;
 
 // 給測試用
-FS._t = {TALK, lookPara, skipChildhood, birthScene, BUILT, PEND, eligible, idWed, idTags, idExamBlock, idMao, exportCode, importCode, actRep, locText, gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
+FS._t = {pgVal, pgSplits, pgHouse, pgBeat, mjWin, mjFan, mjStart, TALK, lookPara, skipChildhood, birthScene, BUILT, PEND, eligible, idWed, idTags, idExamBlock, idMao, exportCode, importCode, actRep, locText, gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
 
 indexCards(); bind();
 load();
