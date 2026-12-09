@@ -163,6 +163,14 @@
 - **工具**：`data/cn_deep.js` 的 `FS.cnDeep(城, {hist, at, lore, kid, chain, work, routes, orgt, acts, deck})`，自動標上 `place`。寫法備忘 `notes/AUTHORING.md`。每城約 55–60 張新卡、歷史補 5–10 條、2 條新路線、1–2 個自創組織範本。
 - 檔案：`cn_deep_jiangnan.js`、`cn_deep_north.js`、`cn_deep_northwest.js`、`cn_deep_south.js`、`cn_deep_central.js`、`cn_deep_southwest.js`（index.html 在 `cn_deep.js` 之後依序載入）。
 
+### 4.8 職業工作文字與差事　2026-12-09
+- **工作文字** `FS.WT`：`FS.WT['城:職業id'] || FS.WT[職業id]`，內容 `{ok, good, bad, worse}`，每項是文字陣列；文字可寫成 `[最低職級, 最高職級, '文字']`，只在那幾級出現。可用 `{place}`。沒有的才用通用句（通用句已去掉「生意」字眼）。讀書應舉（exam）照舊用讀書文字。
+- **差事** `FS.CX`：職涯頁「差事」區，每個職業 2–4 種符合該行的差事（取代原本每職業只有一個的 `P().sp`）。`FS.CX['城:職業id'] || FS.CX[職業id]`，每項 `{n, d, s 技能, dc 難度, ok[], no[], of 成功效果, nf 失敗效果, rk 最低職級, y [[起年,迄年]], yw 不開放時的說明, need, cx 職涯經驗, set, npc, heat, fight, run}`。報酬以該職業月薪為底乘 `of.wa`，難度 = dc＋職級。`run:'pWar'` 是上戰場，一律加 `y` 只在史實戰年開放（北京、大同、沿海、鄂圖曼陸戰／海戰各有年表，見各 car_*.js 開頭）。
+- **關掉舊差事** `FS.CXOFF[id]` 或 `FS.CXOFF['城:id']`＝1，舊的 `P().sp` 那一項就不再出現（例：京營兵、水師、邊兵、衛所兵、西帕希、禁衛軍、海軍水兵原本可隨時「隨軍出征」）。
+- 檔案：`data/car_cn.js`（中國共用 38 種＋初始化）、`car_cn2.js`（中國各城 59 種）、`car_jp.js`（京都）、`car_eu.js`（佛羅倫斯）、`car_ot.js`（伊斯坦堡），在 `data/room.js` 之前載入。研究依據見 `notes/careers.md`。
+- **職業跟著朝代** `FS.CERA`（`data/car_era.js`，在 car_ot.js 之後載入）：`FS.CERA['城:id'] || FS.CERA[id]` 是規則陣列，取第一條符合的：`{e 朝代, y [起,迄], n 新名, r 新職級, d 新說明, wk 改用 FS.WT[wk]／FS.CX[wk], off '停用原因', tr 換代卡 id}`。引擎 `carE(c)` 回傳套用後的職業（快取），`carList()`、`careerOf()`、職涯頁都用它；`off` 的職業從選單隱藏。每月 `ceraCheck()` 比對 `S.c.ceraK`：在職中規則變了，有 `tr` 就跳換代卡（`at: 'cera'`），`off` 就失業，否則告知新名稱。換代卡選項 `job: {to: 職業id | 'same' | null, rank: 數字 | 'keep'}`。晚清新行業（買辦、新軍、機器局匠人）也用 `off` 在出現年份之前隱藏。1906 起科舉停止（exam 停用、examInfo 回 null）。
+- **結識新朋友的性別**：`meetRomance` 只有在玩家單身、成年、對方合玩家取向時才用曖昧文字，否則用交朋友文字；新人性別依玩家取向（`loveG()`）。媒人帶來的對象（卡片 `mm: 1`）一律異性。限定女性的卡片標 `g: 'f'`。
+
 ### 4.6 小房間（階段 0：單機版）
 - **概念**：玩家生在某個時代，但在所有時代之外有一間屬於自己的小房間，跨越所有家族與人生。之後的階段會在這裡處理好友、拜訪、留言（只給朋友，邀請分享）。設計文件：Claude Doc https://claude.ai/artifact/X9yNWhYQ5DzovHLhRF3w7E 。
 - **存放**：這台裝置的 localStorage `zz-room-v1`，和遊戲存檔 `fusheng-v2` 分開，開新人生不會清掉。
@@ -497,7 +505,9 @@ const acts = lk => cp(SZ.loc[lk].acts).filter(a => !DROP.includes(a.id));
 - [ ] 現有四座城（佛羅倫斯、伊斯坦堡、北京、京都）的歷史事件**還沒逐條查證**，日後要回頭校對。
 - [ ] 詞庫機制已做好，但現有卡片還沒改用 `{詞}` 寫法。
 - [ ] 泉州自己的卡片只有約 160 張，日後可再補（尤其城外、宅園、各職業）。
-- [ ] 北京、泉州沿用蘇州的部分職業，有些職業還沒有在地的工作事件。
+- [x] 每個職業都有自己的工作文字與 2–4 種差事（4.8）。
+- [x] 職業跟著朝代改名、停用、新增（4.8 FS.CERA）。
+- [ ] 京都「華族」（1869 後）沿用公家的差事文字；太平天國佔領期職業不另外處理。
 - [ ] 京都、佛羅倫斯、伊斯坦堡還沒接上地圖（文化圈之間怎麼搬，要另外設計合理的條件）。
 - [ ] 天賦卡、事件卡目前只能由 Claude 修改。
 - [x] 鄉試地點改依家所在的省（`FS.MAP.nodes[城].xiang`）。

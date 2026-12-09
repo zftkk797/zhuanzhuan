@@ -39,7 +39,7 @@ const placeOK = c => inL(c.place, S.place) && inL(c.reg, P().region) && inL(c.na
 const VOC = t => typeof t !== 'string' || t.indexOf('{') < 0 || !S || !S.place ? t : t.replace(/\{([^{}a-z]{1,6})\}/g, (m, k) => { const v = (P().voc || {})[k] ?? FS.VOCD[k]; return v === undefined ? m : typeof v === 'function' ? v(S) : Array.isArray(v) ? pick(v) : v; });
 // 依玩家性別換字：{爹娘} → 爹／娘（孩子對你的稱呼）
 FS.VOCD = FS.VOCD || {}; if (!FS.VOCD['爹娘']) FS.VOCD['爹娘'] = s => s.c && s.c.g === 'f' ? '娘' : '爹';
-const TXD = {meet: ['你在路上和{n}撞了個滿懷，{ta}手裡的東西撒了一地。你們蹲下來一起撿，相視一笑。', '下起雨來，你和{n}擠在同一個屋簷下躲雨，聊著聊著，雨停了也沒人想走。', '{n}的錢袋掉了，你追了兩條街才還給{ta}。{ta}喘著氣道謝，笑得很好看。', '你在書攤上和{n}同時伸手拿同一本書，兩個人都愣了一下。', '{n}在河邊洗衣裳，一件衣服被水沖走，你跳下去撈了上來，渾身濕透。{ta}笑得直不起腰。', '一場酒席上，你和{n}被安排坐在一起。整晚你們只說了幾句話，卻都記住了對方。', '{n}在廟前替人寫信，字寫得極好。你站在旁邊看了很久，{ta}抬頭問：「你也要寫嗎？」', '你在渡船上和{n}並肩站著，看了一路的風景。下船時，{ta}問了你的名字。', '{n}的孩子走丟了……不，是{ta}的小外甥。你幫忙找了一個下午，找到時天都黑了。', '你在市集上替{n}跟一個奸商殺價，殺掉了一半。{ta}說要請你喝茶答謝。', '燈會上人擠人，{n}的燈籠被擠破了，你把自己的那盞給了{ta}。'], leaseOk: '你把今年的旱情、蟲害一樁樁說清楚，對方終於答應減兩成。往後幾年，日子鬆了一點。', leaseNo: '對方冷笑：「嫌重？多的是人等著種這塊地。」', clothOk: '你把一批貨平安送到，貨款一文不少地收了回來，掌櫃給了你一份辛苦錢。', wantedT: '你成了通緝的人。城門口貼著你的畫像，畫得不太像，但總有一天會有人認出來。', outlawCar: '綠林', tradeOk: '這一趟貨賣得很好。', bigOrder: '你帶著家裡的織機日夜趕工，訂單準時交貨，買主很滿意。', borrow: '你借了一筆應急的錢，說好秋收時加利息還。', schoolNo: '先生要收束脩，你付不起。', schoolIn: '你繳了束脩，第一次坐進學堂。', gate: '城門外', gov: '衙門', cops: '捕快', shopN: '市集', arr: '媒人上門了。家裡替你說了一門親事', date: ['你約{n}出去走走，{ta}笑得很開心。', '你送了{n}一件小禮物，{ta}收下了，臉有點紅。'], wed: '婚事談成了。你和{n}成了親。', hideT: '住持把你藏進了後山的禪房。你剃了頭髮，換上僧衣，每天跟著敲木魚。', same: '你們決定在一起。這份感情只能藏在心裡，不能讓外人知道。'};
+const TXD = {intro: ['事後打聽，才知道{ta}叫{n}。', '臨別時，{ta}說自己叫{n}。', '你記住了{ta}的名字：{n}。'], meetF: ['你在路上和{n}撞了個滿懷，{ta}手裡的東西撒了一地。你們蹲下來一起撿，順口聊了幾句，倒挺投緣。', '下起雨來，你和{n}擠在同一個屋簷下躲雨，從天氣聊到米價，雨停時已經像老相識了。', '{n}的錢袋掉了，你追了兩條街才還給{ta}。{ta}拱手道謝，硬拉你去吃了一碗麵。', '你在書攤上和{n}同時伸手拿同一本書，兩個人笑了起來，乾脆站在攤子前聊了半天。', '你在市集上替{n}跟一個奸商殺價，殺掉了一半。{ta}說往後有事儘管開口。', '一場酒席上，你和{n}坐在一起，越聊越投機，散席時約好改天再喝。', '{n}在街口跟人起了口角，你上前打了個圓場。事後{ta}特地來道謝，一來二去就熟了。', '你在渡船上和{n}並肩站著，一路聊到下船，才知道兩家住得不遠。'], mmMeet: ['對方叫{n}。兩邊家裡的人說著場面話，你們只偷偷互看了幾眼。', '那一位叫{n}。隔著人群，{ta}也朝你這邊望了一眼，又很快把頭轉開了。', '那人叫{n}，話不多，倒是規規矩矩的。臨走時，{ta}回頭看了你一眼。', '你記住了對方的名字：{n}。'], meet: ['你在路上和{n}撞了個滿懷，{ta}手裡的東西撒了一地。你們蹲下來一起撿，相視一笑。', '下起雨來，你和{n}擠在同一個屋簷下躲雨，聊著聊著，雨停了也沒人想走。', '{n}的錢袋掉了，你追了兩條街才還給{ta}。{ta}喘著氣道謝，笑得很好看。', '你在書攤上和{n}同時伸手拿同一本書，兩個人都愣了一下。', '{n}在河邊洗衣裳，一件衣服被水沖走，你跳下去撈了上來，渾身濕透。{ta}笑得直不起腰。', '一場酒席上，你和{n}被安排坐在一起。整晚你們只說了幾句話，卻都記住了對方。', '{n}在廟前替人寫信，字寫得極好。你站在旁邊看了很久，{ta}抬頭問：「你也要寫嗎？」', '你在渡船上和{n}並肩站著，看了一路的風景。下船時，{ta}問了你的名字。', '{n}的孩子走丟了……不，是{ta}的小外甥。你幫忙找了一個下午，找到時天都黑了。', '你在市集上替{n}跟一個奸商殺價，殺掉了一半。{ta}說要請你喝茶答謝。', '燈會上人擠人，{n}的燈籠被擠破了，你把自己的那盞給了{ta}。'], leaseOk: '你把今年的旱情、蟲害一樁樁說清楚，對方終於答應減兩成。往後幾年，日子鬆了一點。', leaseNo: '對方冷笑：「嫌重？多的是人等著種這塊地。」', clothOk: '你把一批貨平安送到，貨款一文不少地收了回來，掌櫃給了你一份辛苦錢。', wantedT: '你成了通緝的人。城門口貼著你的畫像，畫得不太像，但總有一天會有人認出來。', outlawCar: '綠林', tradeOk: '這一趟貨賣得很好。', bigOrder: '你帶著家裡的織機日夜趕工，訂單準時交貨，買主很滿意。', borrow: '你借了一筆應急的錢，說好秋收時加利息還。', schoolNo: '先生要收束脩，你付不起。', schoolIn: '你繳了束脩，第一次坐進學堂。', gate: '城門外', gov: '衙門', cops: '捕快', shopN: '市集', arr: '媒人上門了。家裡替你說了一門親事', date: ['你約{n}出去走走，{ta}笑得很開心。', '你送了{n}一件小禮物，{ta}收下了，臉有點紅。'], wed: '婚事談成了。你和{n}成了親。', hideT: '住持把你藏進了後山的禪房。你剃了頭髮，換上僧衣，每天跟著敲木魚。', same: '你們決定在一起。這份感情只能藏在心裡，不能讓外人知道。'};
 const TX = k => { const t = (P().txt || {})[k]; return t !== undefined ? t : TXD[k]; };
 const fmtN = (t, n) => String(t).replace(/\{n\}/g, n ? n.n : '').replace(/\{ta\}/g, n && n.g === 'f' ? '她' : '他').replace(/\{place\}/g, P().n);
 E.age = age;
@@ -189,6 +189,7 @@ function outcome(o, ctx) {
   if (o.next) S.q.push({id: o.next.id, at: T() + (o.next.mo || 1)});
   if (o.look) S.c.look.extra.push(o.look);
   if (o.stf) staffFx(o.stf);
+  if (o.job) jobTo(o.job);
   if (o.run) RUN[o.run](o, ctx);
   if (o.fight) startFight(o.fight);
 }
@@ -362,7 +363,7 @@ function describe(c, a) {
 function npcName(g) { const pl = P(); const sur = pick(pl.sur); return {n: pl.name(sur, pick(g === 'm' ? pl.m : pl.f)), sur}; }
 function mkNpc(o) { const g = o.g || (Math.random() < .5 ? 'm' : 'f'); const nm = o.n ? {n: o.n, sur: o.sur} : npcName(g); return Object.assign({id: S.nid++, alive: true, love: 30, ori: rollOri(), tr: [pick(Object.keys(FS.TR))], g, n: nm.n, sur: nm.sur, look: pick(LK().mark) || pick(LK().eye)}, o, {g, n: nm.n, sur: nm.sur}); }
 function makeNpcFrom(tp) {
-  const g = tp.g === 'any' || !tp.g ? (Math.random() < .5 ? 'm' : 'f') : tp.g === 'opp' ? (S.c.g === 'm' ? 'f' : 'm') : tp.g === 'same' ? S.c.g : tp.g;
+  const g = (tp.g === 'any' || !tp.g) && tp.romance ? loveG() : tp.g === 'any' || !tp.g ? (Math.random() < .5 ? 'm' : 'f') : tp.g === 'opp' ? (S.c.g === 'm' ? 'f' : 'm') : tp.g === 'same' ? S.c.g : tp.g;
   const a = tp.age ? tp.age[0] + rnd(tp.age[1] - tp.age[0] + 1) : age() + rnd(7) - 3;
   const n = mkNpc({g, bT: T() - Math.max(0, a) * 12 - rnd(12), rel: tp.rel || '朋友', love: tp.love ?? 30, role: tp.role || '', n: tp.n, sur: tp.sur}); if (tp.child) n.child = 1;
   S.npcs.push(n); if (tp.as) S.k[tp.as] = n.id;
@@ -370,6 +371,8 @@ function makeNpcFrom(tp) {
   return n;
 }
 E.checkHeartPub = n => checkHeart(n);
+// 玩家會心動的性別（依性向；雙性戀隨機）
+function loveG() { const o = S.c.ori, g = S.c.g; return o === 'homo' ? g : o === 'bi' ? (Math.random() < .5 ? 'm' : 'f') : (g === 'm' ? 'f' : 'm'); }
 const npcAge = n => Math.floor((T() - n.bT) / 12);
 function single() { return !S.npcs.some(n => n.alive && (n.rel === '配偶' || n.rel === '伴侶')); }
 function attracted(n) {
@@ -554,6 +557,7 @@ function monthly() {
   awayMonth(); if (S.trav) { roadMonth(); return; }
   worldMonth(); if (S.pend || S.fight || S.dead) return;
   // 月底事件
+  ceraCheck();
   if (S.q.some(q => q.at <= T())) { runQ(); return; }
   const h = histDue(); if (h) { showCard(h); return; }
   if (!S.ended && T() >= 1912 * 12 + 1) { endQing(); return; }
@@ -789,9 +793,11 @@ function work() {
   });
 }
 const STUDY = {ok: ['一部《孟子》又溫了一遍，有幾處從前不懂的地方忽然通了。', '白天替人寫家書、抄契約，晚上點燈讀書，日子過得緊，倒也踏實。', '先生出的題目，你連作了三篇八股，自覺一篇比一篇有樣子。', '書坊的掌櫃找你抄了一部書，抄完手痠，倒也賺了幾個錢。', '和同窗互相出題考校，你答得比上回順。'], good: ['一篇文章被先生拿去給同窗傳看，說是今年最好的一篇。', '書坊請你替新刻的選本寫序，給了一筆潤筆。', '你忽然想通了破題的竅門，下筆如有神助。'], bad: ['讀了一個月，腦子裡卻一團漿糊，越讀越心慌。', '替人代筆寫錯了一個字，主家不肯付錢。', '油燈點到半夜，眼睛熬得通紅，文章還是寫不出來。'], worse: ['大病一場，書也讀不下，代筆的活也丟了。', '寫給主家的狀子出了紕漏，被人找上門來理論。']};
-function workText(c) { if (c.exam) return pick(STUDY.ok); return pick([`做了十來天${c.n}的活，手上的功夫又熟了些。`, `${c.n}這一行，你越來越摸得著門道。`, '忙忙碌碌，總算把這陣子的活做完了。', '一天天照規矩做下來，沒出錯，也沒什麼新鮮事。', '活不算多，做完還能早點收工。', `有位老主顧特地指名找你，說上回${c.n}的活做得好。`]); }
-function workGood(c) { if (c.exam) return pick(STUDY.good); return pick([`這陣子手順得出奇，${c.n}的活一件接一件，件件漂亮。`, '你想出一個省工的法子，旁人都來跟你學。', '一位大主顧對你的活讚不絕口，額外多給了賞錢。', `同行裡有人開始打聽你的名字了。`]); }
-function workBad(c, bad) { if (c.exam) return pick(bad ? STUDY.worse : STUDY.bad); return bad ? pick(['出了大紕漏，賠錢不說，還得低聲下氣去賠罪。', '幹活時一個不留神傷了手，好幾天動彈不得。', '你和主顧當面吵了起來，這單生意算是砸了。', '交出去的活被退了回來，全部重做。']) : pick(['一時分心出了差錯，扣了工錢，還挨了一頓罵。', '這陣子生意清淡，忙了半天沒賺到什麼。', '材料不湊手，活拖了好些天。', '同行搶了你的主顧，只能接些零碎的活。', '天公不作美，活做得斷斷續續。']); }
+// 各職業專屬的工作文字：FS.WT[職業id] = {ok, good, bad, worse}；每則可寫成字串，或 [最低官階, 最高官階, 文字]
+function wtPool(c, k) { const W = FS.WT || {}, w = (c.wk && W[c.wk]) || W[S.place + ':' + c.id] || W[c.id]; if (!w || !w[k]) return null; const r = S.c.rank || 0; const l = w[k].filter(x => typeof x === 'string' || (r >= x[0] && r <= x[1])).map(x => typeof x === 'string' ? x : x[2]); return l.length ? l.map(x => fmtN(x)) : null; }
+function workText(c) { if (c.exam) return pick(STUDY.ok); const w = wtPool(c, 'ok'); if (w) return pick(w); return pick([`做了十來天${c.n}的活，手上的功夫又熟了些。`, `${c.n}這一行，你越來越摸得著門道。`, '忙忙碌碌，總算把這陣子的活做完了。', '一天天照規矩做下來，沒出錯，也沒什麼新鮮事。', '活不算多，做完還能早點收工。', `有位老主顧特地指名找你，說上回${c.n}的活做得好。`]); }
+function workGood(c) { if (c.exam) return pick(STUDY.good); const w = wtPool(c, 'good'); if (w) return pick(w); return pick([`這陣子手順得出奇，${c.n}的活一件接一件，件件漂亮。`, '你想出一個省工的法子，旁人都來跟你學。', '一位大主顧對你的活讚不絕口，額外多給了賞錢。', `同行裡有人開始打聽你的名字了。`]); }
+function workBad(c, bad) { if (c.exam) return pick(bad ? STUDY.worse : STUDY.bad); const w = wtPool(c, bad ? 'worse' : 'bad'); if (w) return pick(w); return bad ? pick(['出了大紕漏，賠錢不說，還得低聲下氣去賠罪。', '幹活時一個不留神傷了手，好幾天動彈不得。', '你和主顧當面吵了起來，這單生意算是砸了。', '交出去的活被退了回來，全部重做。']) : pick(['一時分心出了差錯，扣了工錢，還挨了一頓罵。', '這陣子諸事不順，忙了半天沒落下什麼。', '該有的家什不湊手，事情拖了好些天。', '上頭的人看你不順眼，好差事都輪不到你。', '天公不作美，活做得斷斷續續。']); }
 function promo() {
   const c = careerOf(); if (!c || c.exam || S.c.rank >= c.r.length - 1) return;
   const need = 10 * (S.c.rank + 1);
@@ -801,9 +807,33 @@ function promo() {
     else { S.c.cxp = Math.floor(need * .6); say('這次的機會落到了別人頭上。', {fx: {s: 5}, dice: r.txt}); apply({s: has('amb') ? 9 : 5}); }
   }
 }
-function spAct() {
-  const c = careerOf(); const sp = c && P().sp[c.id]; if (!sp) return; closeP(); S.routine = {t: 'sp'};
-  act(() => { me(sp.n + '。'); RUN[sp.run](sp); });
+// 職涯差事：舊有的專長（P().sp）＋ FS.CX[職業id] 的多個選項；FS.CXOFF[id] 關掉舊專長
+// 選項 {n, d, a, s, dc（難度）, ok, no, of, nf（of/nf 的 wa 是「一趟工作工錢」的倍數）, rk（最低官階）, y（[[起,迄],…] 只在這些年份）, need, run, cx（成功給的職涯經驗）, set, npc}
+function spList(c) {
+  if (!c || c.eraOff) return []; const L = []; const old = !c.wk && P().sp[c.id];
+  if (old && !(FS.CXOFF || {})[c.id] && !(FS.CXOFF || {})[S.place + ':' + c.id]) L.push(Object.assign({key: 'old'}, old));
+  ((c.wk && (FS.CX || {})[c.wk]) || (FS.CX || {})[S.place + ':' + c.id] || (FS.CX || {})[c.id] || []).forEach((o, i) => L.push(Object.assign({key: 'x' + i}, o)));
+  return L;
+}
+function spOk(o) { if (o.rk && (S.c.rank || 0) < o.rk) return {ok: 0, why: `要升到「${careerOf().r[o.rk]}」`}; if (o.y && !o.y.some(([a, b]) => S.y >= a && S.y <= b)) return {ok: 0, why: o.yw || '眼下沒有這種差事'}; if (o.need && !meets(o.need)) return {ok: 0, why: o.hint || '條件不足'}; return {ok: 1}; }
+function spAct(key) {
+  const c = careerOf(); const L = spList(c); if (!L.length) return;
+  const o = L.find(x => x.key === key) || (S.routine && S.routine.t === 'sp' && L.find(x => x.key === S.routine.key)) || L[0];
+  if (!spOk(o).ok) return; closeP(); S.routine = {t: 'sp', key: o.key};
+  act(() => { me(o.n + '。'); if (o.run) RUN[o.run](o); else cxRun(c, o); });
+}
+function cxRun(c, o) {
+  const base = c.pay * (1 + (S.c.rank || 0) * .6) * (1 + skl(c.k) / 150) / 2 * (S.econ || 1);
+  const sc = f => { if (!f) return null; const x = Object.assign({}, f); if (x.wa) x.wa = Math.round(x.wa * base * 100) / 100; return realFx(x); };
+  skCtx = 'work';
+  const r = roll(o.a || FS.SK[o.s || c.k][1], o.s || c.k, (o.dc || 8) + (S.c.rank || 0));
+  const f = sc(r.ok ? (o.of || {wa: 1.2}) : (o.nf || {s: 4}));
+  if (f) apply(f); say(fmtN(pick(r.ok ? o.ok : o.no)), {fx: f, dice: r.txt});
+  gainSk(o.s || c.k, r.ok ? 1.6 : .8); skCtx = '';
+  if (r.ok) { S.c.cxp += o.cx ?? 1; if (o.set) S.f[o.set] = T(); if (o.npc && Math.random() < (o.npcP ?? .25)) { const n = makeNpcFrom(o.npc); sys(`你結識了${n.n}。`); } }
+  if (o.heat) S.heat = clamp((S.heat || 0) + o.heat * (r.ok ? 1 : 2), 0, 100);
+  if (!r.ok && o.fight && Math.random() < .5) startFight(o.fight);
+  promo();
 }
 // 照常過日子
 function routine() {
@@ -813,7 +843,7 @@ function routine() {
   while (n < lim && canAct() && !S.ffStop) {
     n++;
     const r = S.routine;
-    if (stage() === 'adult') { if (r.t === 'work') work(); else if (r.t === 'sub') subWork(); else if (r.t === 'loc') locAct(r.lk, r.aid); else if (r.t === 'sp') spAct(); else if (r.t === 'insp') inspect(); else if (r.t === 'org') orgRun(); else break; }
+    if (stage() === 'adult') { if (r.t === 'work') work(); else if (r.t === 'sub') subWork(); else if (r.t === 'loc') locAct(r.lk, r.aid); else if (r.t === 'sp') spAct(r.key); else if (r.t === 'insp') inspect(); else if (r.t === 'org') orgRun(); else break; }
     else if (stage() === 'child') { if (r.t === 'kid') kidAct(r.id); else break; }
     else growUp();
     if (S.c.h < 35 || S.c.s > 80) { sys('身體或心情亮起了警訊，先停下來。'); break; }
@@ -823,12 +853,37 @@ function routine() {
 }
 
 /* ---------- 職業 ---------- */
-function careerOf() { return S.c.car ? P().car.find(c => c.id === S.c.car) : null; }
+/* 職業跟著朝代：FS.CERA['城:id'] || FS.CERA[id] = [{e: 朝代或陣列, y: [起, 迄], n, r, d, wk, off: '停用原因', tr: 換代卡 id}]，取第一條符合的 */
+function ceraRule(c) { const C = FS.CERA || {}, L = C[S.place + ':' + c.id] || C[c.id]; if (!L) return null; const e = eraOf(), y = S.y; const i = L.findIndex(o => (!o.e || [].concat(o.e).includes(e)) && (!o.y || (y >= o.y[0] && y <= o.y[1]))); return i < 0 ? null : {o: L[i], i}; }
+const _ceraC = {};
+function carE(c) { if (!c || !S) return c; const x = ceraRule(c); if (!x) return c; const k = S.place + '|' + c.id + '|' + x.i, o = x.o; return _ceraC[k] || (_ceraC[k] = Object.assign({}, c, o.n ? {n: o.n} : {}, o.r ? {r: o.r} : {}, o.d ? {d: o.d} : {}, o.wk ? {wk: o.wk} : {}, {eraOff: o.off || null, eraK: k})); }
+function carList() { return P().car.map(carE); }
+function ceraKey() { const c = S.c.car && P().car.find(x => x.id === S.c.car); if (!c) return ''; const x = ceraRule(c); return S.place + '|' + c.id + '|' + (x ? x.i : '-'); }
+/* 每月檢查：在職中碰上改朝換代（或走進另一個朝代的地方），換名、停用或跳換代卡 */
+function ceraCheck() {
+  if (!S.c.car) { S.c.ceraK = ''; return; }
+  const k = ceraKey(), old = S.c.ceraK; S.c.ceraK = k; if (!old || old === k || old.split('|')[1] !== S.c.car) return;
+  const c = careerOf(), x = ceraRule(P().car.find(z => z.id === S.c.car)), o = x ? x.o : {};
+  const tr = o.tr && CARD[o.tr];
+  if (tr) { S.q.push({id: o.tr, at: T()}); return; }
+  if (c.eraOff) { sys(`${c.eraOff}你只好另謀出路。`); S.c.car = null; S.c.rank = 0; S.c.cxp = 0; S.c.ceraK = ''; return; }
+  if (S.c.rank >= c.r.length) S.c.rank = c.r.length - 1;
+  const base = P().car.find(z => z.id === S.c.car); sys(c.n !== base.n ? `世道變了，你這一行如今叫「${c.n}」，你是${c.r[S.c.rank]}。${c.d}。` : `世道變了：${c.d}。你如今是${c.r[S.c.rank]}。`);
+}
+/* 換代卡的選項：job: {to: 職業id 或 null, rank: 數字或 'keep'} */
+function jobTo(j) {
+  if (j.to === null) { if (S.c.car) { S.c.car = null; S.c.rank = 0; S.c.cxp = 0; S.c.ceraK = ''; } return; }
+  const id = j.to === 'same' ? S.c.car : j.to; const c = id && P().car.find(x => x.id === id); if (!c) return; const cc = carE(c);
+  const r = j.rank === 'keep' || j.rank === undefined ? S.c.rank : j.rank;
+  S.c.car = id; S.c.rank = Math.max(0, Math.min(cc.r.length - 1, r)); S.c.cxp = 0; S.c.carT = T(); S.c.ceraK = ceraKey();
+}
+function careerOf() { return S.c.car ? carE(P().car.find(c => c.id === S.c.car)) : null; }
 E.carTop = () => { const c = careerOf(); return c && S.c.rank >= c.r.length - 1; };
 function canCar(c) {
   if (age() < 16) return {ok: false, why: '未成年'};
   if (c.req.y && S.y < c.req.y) return {ok: false, why: '這一行還沒興起', lock: 1};
   if (c.req.fl && S.fant < c.req.fl) return {ok: false, why: '需要更高的奇幻程度', hide: 1};
+  if (c.eraOff) return {ok: false, why: c.eraOff, hide: 1};
   const r = Object.assign({}, c.req); delete r.y; delete r.fl;
   if (!meets(r)) return {ok: false, why: '條件：' + (c.hint || ''), lock: 1};
   if (c.fem === 'only' && S.c.g === 'm') return {ok: false, why: '這一行只有女子'};
@@ -842,10 +897,10 @@ function canCar(c) {
   return {ok: true};
 }
 function subOk(c) { const r = canCar(c); return r.ok && !c.exam && c.id !== 'official' && !c.cel && c.id !== S.c.car; }
-function setSub(id) { const c = P().car.find(x => x.id === id); if (!c || !subOk(c)) return; S.c.sub = id; S.c.subRank = 0; S.c.subXp = 0; S.c.subBr = canCar(c).br || null; sys(`你兼做起「${c.n}」當副業。`); closeP(); finish(); }
-function dropSub() { if (!S.c.sub) return; const c = P().car.find(x => x.id === S.c.sub); S.c.sub = null; sys(`你放下了${c ? c.n : ''}這份副業。`); closeP(); finish(); }
+function setSub(id) { const c = carE(P().car.find(x => x.id === id)); if (!c || !subOk(c)) return; S.c.sub = id; S.c.subRank = 0; S.c.subXp = 0; S.c.subBr = canCar(c).br || null; sys(`你兼做起「${c.n}」當副業。`); closeP(); finish(); }
+function dropSub() { if (!S.c.sub) return; const c = carE(P().car.find(x => x.id === S.c.sub)); S.c.sub = null; sys(`你放下了${c ? c.n : ''}這份副業。`); closeP(); finish(); }
 function subWork() {
-  const c = S.c.sub && P().car.find(x => x.id === S.c.sub); if (!c) return; closeP(); S.routine = {t: 'sub'};
+  const c = S.c.sub && carE(P().car.find(x => x.id === S.c.sub)); if (!c) return; closeP(); S.routine = {t: 'sub'};
   act(() => {
     S.mw = (S.mw || 0) + 1; const fat = [1, .7, .4][Math.min(2, S.mw - 1)];
     const pay = c.pay * .5 * (1 + (S.c.subRank || 0) * .5) * (1 + skl(c.k) / 150) / 2 * (tal('t_merchant') ? 1.15 : 1) * (S.econ || 1) * fat;
@@ -857,16 +912,16 @@ function subWork() {
 }
 function carLock() { return S.c.car && S.c.carT !== undefined ? Math.max(0, 12 - (T() - S.c.carT)) : 0; }
 function setCar(id) {
-  const c = P().car.find(x => x.id === id), r = canCar(c); if (!r.ok || carLock()) return;
+  const c = carE(P().car.find(x => x.id === id)), r = canCar(c); if (!r.ok || carLock()) return;
   const old = careerOf();
   if (old) { if (old.exam) S.c.examRank = Math.max(S.c.examRank || 0, S.c.rank); if (S.c.rank >= 1) { apply({s: 6}); sys(`你辭去了${old.n}的位子。${old.r[S.c.rank]}的身分，就這樣放下了。`); } }
-  S.c.car = id; S.c.rank = c.exam ? (S.c.examRank || 0) : 0; S.c.cxp = 0; S.c.br = r.br || null; S.c.brY = 0; S.c.carT = T();
+  S.c.car = id; S.c.rank = c.exam ? (S.c.examRank || 0) : 0; S.c.cxp = 0; S.c.ceraK = ceraKey(); S.c.br = r.br || null; S.c.brY = 0; S.c.carT = T();
   sys(`你開始走「${c.n}」這條路。` + (S.c.br === 'disguise' ? '你束起胸、換上男裝，連聲音都刻意壓低。' : ''));
   if (S.c.br) apply({s: 8});
   closeP(); finish();
 }
 function examInfo(y, m) {
-  const c = careerOf(); if (!c || !c.exam) return null;
+  const c = careerOf(); if (!c || !c.exam || c.eraOff) return null;
   y = y ?? S.y; m = m ?? S.m; const r = S.c.rank;
   const nx = (mod, mon) => { for (let k = 0; k < 4; k++) { const yy = y + k; if (yy % 3 === mod && (k > 0 || m <= mon)) return yy; } return y; };
   if (r === 0) return {n: '院試', ok: (m === 2 || m === 3) && y % 3 !== 1, when: '每三年兩次，三、四月', d: 15};
@@ -984,7 +1039,15 @@ const RUN = FS.RUN = Object.assign(FS.RUN || {}, {
   gamble() { const bet = Math.max(.2, Math.min(4, Math.round(S.c.w * .15 * 100) / 100)), dice = S.bag.q_dice; if (dice && Math.random() < .15) { take('q_dice'); const f = {w: -bet * 2, r: -15, h: -12}; apply(f); say('你的骰子被人識破了！你被痛打一頓，骰子也被搶走。', {fx: f}); return; } const r = roll('luk', 'guile', dice ? 6 : 9, trB('gamble')); const f = {w: r.ok ? bet : -bet}; apply(f); say(r.ok ? '手氣正旺，你贏了一把。' : '你輸了，悻悻然回家。', {fx: f, dice: r.txt}); },
   oddMerchant() { const id = pick(['q_dice', 'q_glass', 'q_thread', 'q_mirror']); S.q.unshift({built: 'buyRare', id, price: Math.max(8, Math.round(S.c.w * .3)), at: T()}); },
   dreamItem() { if (Math.random() < .3) { const id = pick(['q_dice', 'q_glass', 'q_thread', 'q_mirror']); gain(id); say(`那是一件奇物：${FS.IT[id].n}。`, {it: id, cls: 'lore'}); } else { gain('herb'); say('只是一把帶著露水的草藥。', {it: 'herb'}); } },
-  meetRomance() { const n = makeNpcFrom({g: 'any', rel: '朋友', love: 25}); say(fmtN(pick(TX('meet')), n) + `（${npcAge(n)} 歲，${n.look}）`); checkHeart(n); },
+  // 結識一個人：性別依玩家性向（媒妁 mm:1 一律異性；卡片寫死「她／他」的用 g）；年紀相近、至少 15；不會心動的對象改用交友的文字
+  meetRomance(o) {
+    o = o || {}; const a0 = age(), lo = Math.max(15, a0 - 3), hi = Math.max(lo + 2, a0 + 4);
+    const g = o.g || (o.mm === 1 ? (S.c.g === 'm' ? 'f' : 'm') : loveG());
+    const n = makeNpcFrom({g, age: [lo, hi], rel: '朋友', love: 25});
+    const car = careerOf(), lv = single() && a0 >= 15 && attracted(n) && !(car && car.cel) && (S.c.ori === 'bi' || (S.c.ori === 'homo' ? n.g === S.c.g : n.g !== S.c.g));
+    const pool = o.mm ? TXD.mmMeet : o.g ? TXD.intro : lv ? TX('meet') : TXD.meetF;
+    say(fmtN(pick(pool), n) + `（${npcAge(n)} 歲，${n.look}）`); checkHeart(n);
+  },
   parentHeal() {},
   family() { const fam = S.npcs.filter(n => n.alive && !n.hide && !n.res && !['朋友', '舊識', '心儀對象', '婚約對象', '舊情人'].includes(n.rel)); if (!fam.length) { say('家裡冷冷清清的，只有你一個人。', {fx: {s: 4}}); apply({s: 4}); return; } for (const n of fam) n.love = clamp(n.love + 6, -100, 100); say(pick(['一家人圍著桌子吃飯，說說笑笑。', '你陪家人去河邊走了走。', '你替家裡修好了漏雨的屋頂。']), {fx: {s: -6}}); apply({s: -6}); },
   studyBook() { const bks = Object.keys(S.bag).filter(k => FS.IT[k].k === 'b'); if (!bks.length) { say('你翻遍了屋子，一本書也沒有。可以去市集買。'); return; } if (!S.c.edu && skl('read') < 10) { say('你翻開書，滿紙的字一個也不認得。得先識字才行。'); return; } const b = FS.IT[pick(bks)]; gainSk(b.sk, 6); gainSk('read', 1.5); say(`你讀了一陣子《${b.n}》，${FS.SK[b.sk][0]}有了長進。`); },
@@ -1165,6 +1228,8 @@ function chatStaff(sid) {
   const s = (S.staff || []).find(x => x.id === sid); if (!s || !canAct() || S.ap <= 0) return; closeP(); S.routine = null;
   act(() => {
     me(`和${s.type}${s.n}閒話家常。`); S.k.stf = s.id;
+  setReborn();
+  if (S.ended) { S.over = 1; S.pend = {built: 'over'}; push({k: 'ev', t: '這一家人的故事，停在了 1912 年。下一輩子，你想生在哪個年代？', ch: ['轉生']}); return; }
     const often = s.lastC !== undefined && T() - s.lastC < 3; s.lastC = T();
     const d = Math.round((has('soc') ? 9 : has('shy') ? 4 : 7) * (often ? .4 : 1));
     if (Math.random() < .35 && staffEv(s)) { staffFx({fam: d}); return; }
@@ -1199,8 +1264,6 @@ function die(cause) {
   afterDeath(); finish();
 }
 function afterDeath() {
-  setReborn();
-  if (S.ended) { S.over = 1; S.pend = {built: 'over'}; push({k: 'ev', t: '這一家人的故事，停在了 1912 年。下一輩子，你想生在哪個年代？', ch: ['轉生']}); return; }
   const kids = heirs();
   if (kids.length) { S.pend = {built: 'heir'}; push({k: 'ev', t: `家族聲望 ${S.renown}。請選擇繼承人，以他的身分繼續這個家族：`, ch: kids.map(n => `${n.n}（${n.g === 'm' ? '男' : '女'}，${npcAge(n)} 歲）`).concat(['闔上這本史冊'])}); }
   else { S.over = 1; S.pend = {built: 'over'}; push({k: 'ev', t: '沒有留下子嗣，這個家族的故事到此為止。', ch: ['開始新的人生']}); }
@@ -1838,7 +1901,7 @@ function hud() {
   $('nm').innerHTML = `${esc(c.nick ? `「${c.nick}」` : '')}${esc(c.n)}<small>${c.g === 'm' ? '男' : '女'}・${a} 歲</small>`;
   $('when').textContent = `${S.y} 年${MN(S.m)}・${S.trav ? `往${FS.places[S.trav.to].n}的路上` : P().n + (S.place !== (S.home || S.place) ? '（客居）' : '')}`;
   const title = c.examRank && !(car && car.exam) ? `（${['', '秀才', '舉人', '進士'][c.examRank]}）` : '';
-  const subc = c.sub && P().car.find(x => x.id === c.sub);
+  const subc = c.sub && carE(P().car.find(x => x.id === c.sub));
   $('job').textContent = (car ? `${car.n}・${car.r[c.rank]}` : a < 16 ? CP().cls[c.cls].n : '無固定營生') + title + (subc ? `／副業：${subc.n}` : '');
   $('money').textContent = fmtW(c.w); $('cur').textContent = curN();
   const bars = [['健康', c.h, '#6fbf8a'], ['壓力', c.s, '#e0705f'], ['名聲', c.r, '#d9a441', (c.r + 100) / 2]];
@@ -1852,7 +1915,7 @@ function hud() {
     ap = `<span>童年：每件事用掉一季</span>${S.routine ? `<button class="mini" data-ff ${dis ? 'disabled' : ''}>照常過日子</button>` : ''}`;
   } else {
     ap = `<span class="dots">${[0, 1, 2].map(i => `<span class="dot ${i < S.ap ? 'on' : ''}"></span>`).join('')}<span style="margin-left:4px">行動力</span></span><span style="display:flex;gap:6px">${S.routine ? `<button class="mini" data-ff ${dis ? 'disabled' : ''}>照常過日子</button>` : ''}<button class="mini" data-end ${dis ? 'disabled' : ''}>結束這個月</button></span>`;
-    const sp = car && P().sp[car.id];
+    const spl = spList(car), sp = spl.length ? (spl.length > 1 ? {n: `${spl.length} 種差事`} : spl[0]) : null;
     if (S.jail) { const ex = S.jailK === 'exile'; ap = `<span>${ex ? '在外地避風頭' : '在牢裡'}・還有約 ${S.jail} 個月</span>`; h = `<button class="act wide" data-jail="wait" ${dis ? 'disabled' : ''}>${ex ? '在外地討生活' : '熬日子'}<small style="color:#fbeee0">過一個月</small></button><button class="act" data-jail="bribe" ${dis || S.c.w < 2 ? 'disabled' : ''}>${ex ? '托人打聽' : '托人打點'}<small>花錢，提早幾個月</small></button><button class="act" data-p="ppl">人際<small>看看身邊的人</small></button><button class="act" data-p="me">角色<small>你的狀況</small></button>`; $('aprow').innerHTML = ap; $('acts').innerHTML = h; const on0 = S.opps.length; $('oppN').hidden = !on0; $('oppN').textContent = on0; return; }
     h = `<button class="act" data-a="work" ${dis ? 'disabled' : ''}>工作<small>${car ? esc(car.n) : '打零工'}</small></button>`
       + `<button class="act" data-p="go" ${dis ? 'disabled' : ''}>外出<small>城裡的去處</small></button>`
@@ -1897,13 +1960,13 @@ function openP(p) {
   }
   if (p === 'home') { const L = P().loc.home; const prac = SKK.filter(k => skl(k) >= 5).sort((x, y) => skl(y) - skl(x)).slice(0, 6).map(k => ({id: 'prac_' + k, n: `練習${FS.SK[k][0]}`, d: `目前 ${skl(k)}，${FS.TIER[tier(k)]}`})); const ca = (atBirth() ? (CP().clsAct || {})[CP().cls[c.cls].id] || [] : []).filter(x => !x.need || meets(x.need)); if (ca.length) h += `<h2>家業</h2><p class="sub">${esc(CP().cls[c.cls].n)}出身的人才有的門路。</p><div class="grid">${ca.map(x => `<div class="it"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><button class="pb alt" data-loc="cls:${x.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>做</button></div>`).join('')}</div>`; h += `<h2 style="margin-top:14px">在家</h2><p class="sub">會的本事可以在家自己練，比外出學得慢一點，但不花錢。</p><div class="grid">${L.acts.filter(x => x.id !== 'family' || (S.place === S.home && !S.trav)).concat(prac).map(x => `<div class="it"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><button class="pb alt" data-loc="home:${x.id}" ${canAct() && S.ap > 0 ? '' : 'disabled'}>做</button></div>`).join('')}</div>`; }
   if (p === 'car') {
-    const cur = careerOf(), ex = examInfo(), sp = cur && P().sp[cur.id];
+    const cur = careerOf(), ex = examInfo(), sps = spList(cur);
     h += `<h2>職涯</h2><p class="sub">${cur ? `目前：${cur.n}・${cur.r[c.rank]}${cur.exam ? '' : `（經驗 ${c.cxp}/${10 * (c.rank + 1)}）`}` : '目前沒有固定營生，工作只能打零工。'}</p>`;
-    if (sp) h += `<div class="it cur"><b>專長：${esc(sp.n)}</b><small>${esc(sp.d)}・花 1 點行動力</small><button class="pb" data-sp ${canAct() && S.ap > 0 ? '' : 'disabled'}>去做</button></div>`;
+    if (sps.length) h += `<h3>差事</h3><p class="sub">這一行才有的事，各花 1 點行動力。</p><div class="grid">${sps.map(o => { const k = spOk(o); return `<div class="it ${k.ok ? 'cur' : 'lock'}"><b>${esc(o.n)}</b><small>${esc(o.d || '')}${k.ok ? '' : '<br><span class="dn">' + esc(k.why) + '</span>'}</small><button class="pb" data-sp="${o.key}" ${k.ok && canAct() && S.ap > 0 ? '' : 'disabled'}>去做</button></div>`; }).join('')}</div>`;
     if (ex) h += `<div class="it cur" style="margin-top:8px"><b>${ex.n}</b><small>${ex.ok ? '考期到了，現在就能赴考。' : '考期：' + ex.when}</small><button class="pb" data-exam ${ex.ok && canAct() && S.ap > 0 ? '' : 'disabled'}>赴考</button></div>`;
-    const list = P().car.map(x => ({x, r: canCar(x)})).filter(({r}) => !r.hide);
+    const list = carList().map(x => ({x, r: canCar(x)})).filter(({r}) => !r.hide);
     const open = list.filter(({x, r}) => r.ok || c.car === x.id), lock = list.filter(({x, r}) => !r.ok && c.car !== x.id);
-    const subc = c.sub && P().car.find(x => x.id === c.sub);
+    const subc = c.sub && carE(P().car.find(x => x.id === c.sub));
     h += `<h3>副業</h3>${subc ? `<div class="it cur"><b>${esc(subc.n)}・${esc(subc.r[c.subRank || 0])}</b><small>收入約主業的一半，技能長得慢一點；最多升到第二階。花 1 點行動力。</small><button class="pb" data-subwork ${canAct() && S.ap > 0 ? '' : 'disabled'}>做副業</button><button class="pb alt" data-dropsub>放下副業</button></div>` : '<p class="sub">在下面走得通的路裡，可以選一條「設為副業」，和主業同時進行。</p>'}`;
     const carLk = carLock(); if (carLk) h += `<p class="sub" style="margin-top:8px">剛換過營生，要做滿一年才能再換（還剩 ${carLk} 個月）。辭去有位階的職業會增加壓力。</p>`; else if (cur) h += `<p class="sub" style="margin-top:8px">換職業後位階從頭算起，但功名（秀才、舉人）會保留；換了之後一年內不能再換。</p>`;
     h += `<h3>走得通的路</h3><div class="grid">${open.map(({x, r}) => `<div class="it ${c.car === x.id ? 'cur' : ''}"><b>${esc(x.n)}</b><small>${esc(x.d)}<br>位階：${x.r.join('→')}${r.why ? '<br><span class="dn">' + esc(r.why) + '</span>' : ''}</small><button class="pb" data-car="${x.id}" ${c.car === x.id || carLk ? 'disabled' : ''}>${c.car === x.id ? '目前職業' : x.exam && c.examRank ? `回去讀書（${['', '秀才', '舉人', '進士'][c.examRank]}）` : '走這條路'}</button>${subOk(x) && c.car && c.sub !== x.id ? `<button class="pb alt" data-sub="${x.id}">設為副業</button>` : ''}</div>`).join('') || '<p class="sub">還沒有。多學些本事、多認識些人，路就會出現。</p>'}</div>`;
@@ -1977,7 +2040,7 @@ function bind() {
     const g = t.closest('g[data-go]'); if (g) { travelTo(g.dataset.go); return; }
     const b = t.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.loc) { const [lk, aid] = d.loc.split(':'); locAct(lk, aid); }
-    else if (d.car) setCar(d.car); else if (d.sub) setSub(d.sub); else if (d.subwork !== undefined) subWork(); else if (d.dropsub !== undefined) dropSub(); else if (d.exam !== undefined) takeExam(); else if (d.sp !== undefined) spAct();
+    else if (d.car) setCar(d.car); else if (d.sub) setSub(d.sub); else if (d.subwork !== undefined) subWork(); else if (d.dropsub !== undefined) dropSub(); else if (d.exam !== undefined) takeExam(); else if (d.sp !== undefined) spAct(d.sp);
     else if (d.visit) visit(+d.visit);
     else if (d.hang) hang(+d.hang); else if (d.chat) chatStaff(+d.chat);
     else if (d.meet) meetRes(d.meet); else if (d.trip) startTrip(d.trip); else if (d.go) travelTo(d.go); else if (d.settle !== undefined) settle(); else if (d.move) relocate(d.move); else if (d.confess) confess(+d.confess); else if (d.mvforget !== undefined) forgetMove(+d.mvforget);
@@ -2012,7 +2075,7 @@ function newGame() { S = null; try { localStorage.removeItem(KEY); localStorage.
 const ROOM = FS.roomMake ? FS.roomMake({get S() { return S; }, sys, push, esc, clamp, careerOf, age, fmtW, E, afterDeath}) : null;
 
 // 給測試用
-FS._t = {gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
+FS._t = {RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
 
 indexCards(); bind();
 load();
