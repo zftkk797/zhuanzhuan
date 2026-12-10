@@ -17,8 +17,8 @@
   G.games = [
     {id: 'dx', n: '擲骰押大小', d: '莊家搖三顆骰子：十一點以上為大、十點以下為小；三顆同點叫「圍骰」，押大押小通殺，押中圍骰賠三十倍', tiers: ['street', 'house', 'hall', 'vip']},
     {id: 'fan', n: '番攤', d: '攤官抓一把銅錢蓋在碗下，開碗後四個一數，看最後剩一、二、三還是四枚。押中一門賠三倍，押相鄰兩門（角）賠一倍，贏了要被抽頭', tiers: ['house', 'hall', 'vip'], y: [1650, 1912], place: ['guangzhou', 'zhangzhou', 'quanzhou', 'fuzhou']},
-    {id: 'pg', n: '牌九', d: '三十二張骨牌，莊家和你各拿四張，自己配成前後兩道和莊家比。兩道都贏才贏，一贏一輸打和，點數一樣算莊家的', tiers: ['house', 'hall', 'vip'], y: [1880, 1912], av: [[1880, ['guangzhou', 'zhangzhou', 'quanzhou', 'fuzhou', 'guilin']], [1895, null]]},
-    {id: 'mj', n: '叉麻雀', d: '一百三十六張竹骨牌，四人輪流摸打，湊成四副加一對就和。自摸三家都賠，放炮的人賠雙份。這時候還叫「麻雀」，民國以後才叫麻將', tiers: ['house', 'hall', 'vip'], y: [1870, 1912], av: [[1870, ['ningbo']], [1880, ['fuzhou']], [1884, ['songjiang']], [1885, ['suzhou', 'hangzhou', 'yangzhou']], [1887, ['nanjing']], [1888, ['quanzhou', 'zhangzhou']], [1889, ['beijing', 'hankou']], [1890, ['tianjin']], [1900, null]]},
+    {id: 'pg', n: '牌九', d: '三十二張骨牌，莊家和你各拿四張，自己配成前後兩道和莊家比。兩道都贏才贏，一贏一輸打和，點數一樣算莊家的', tiers: ['house', 'hall', 'vip']},  // 使用者決定：不照史實，開局就有
+    {id: 'mj', n: '叉麻雀', d: '一百三十六張竹骨牌，四人輪流摸打，湊成四副加一對就和。自摸三家都賠，放炮的人賠雙份。這時候還叫「麻雀」，民國以後才叫麻將', tiers: ['house', 'hall', 'vip']},  // 使用者決定：不照史實，開局就有
     {id: 'cri', n: '鬥蟋蟀', d: '秋天才有。帶自己的蟲上盆，和人對鬥押彩，蟲館抽一成的頭錢', tiers: ['street', 'house', 'hall', 'vip'], mo: [7, 8, 9], place: ['beijing', 'tianjin', 'nanjing', 'yangzhou', 'suzhou', 'hangzhou', 'songjiang', 'ningbo']}
   ];
   G.criCom = .1;
