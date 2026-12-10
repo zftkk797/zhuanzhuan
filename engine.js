@@ -1100,7 +1100,7 @@ function legGain(id) {
 /* 每月：賭癮、印子錢、蟋蟀過冬 */
 function gbMonth() {
   const c = S.c; if (!c) return false; const g = c.gb;
-  if (c.cri && !GB().games.find(x => x.id === 'cri').mo.includes(S.m)) { sys(`入冬了，你的蟋蟀${c.cri.n}${c.cri.w ? `（一生 ${c.cri.w} 勝）` : ''}沒能熬過寒夜。`); c.cri = null; }
+  if (c.cri && Math.random() < .05) { sys(`你的蟋蟀${c.cri.n}${c.cri.w ? `（一生 ${c.cri.w} 勝）` : ''}老了，有天早上你掀開罐子，牠已經不動了。`); c.cri = null; }
   if (g) {
     if (g.last === undefined || T() - g.last >= 1) g.a = Math.max(0, g.a - 3);
     if (S.f.gb_addict !== undefined) { apply({s: 1}); if (g.a <= 0) { delete S.f.gb_addict; sys('好久沒進賭坊了。你發覺自己不再想著骰子——賭癮總算戒掉了。'); } }
