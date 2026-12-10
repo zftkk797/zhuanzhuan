@@ -508,6 +508,7 @@ const acts = lk => cp(SZ.loc[lk].acts).filter(a => !DROP.includes(a.id));
 - `node tests/sctest.js [世數，預設 60，少於 60 有些少見結局可能沒出現]`：劇本測試（被動翻盤、關鍵選擇、結局覆蓋、兩個轉折點、年齡、舊聞、舊存檔），要全部通過。
 - `node tests/flagcheck.js`：劇本靜態檢查（讀了卻沒人設的旗標、指到不存在的卡片或道具、永遠不會出現的接續卡、`any` 和其他條件寫在同一層），要全部通過；「設了沒人讀」只列出來給人看。
 - `python3 tests/zhcheck.py`：簡體字混入檢查（要先 `pip install opencc-python-reimplemented`）。台灣正體也通用的字放在檔案裡的 OK 清單；報出來的字由人判斷要改字還是加進清單。
+- `node tests/sensetest.js [世數]`：常識測試。自動玩很多輩子、常去看朋友，每一步檢查世界狀態合不合常理（心動對象不能已成親、同一個人不會成親兩次、死人不會上門…）。玩到不合理的地方就在檔案裡的 RULES 加一條。
 - `node tests/alttest.js`：改寫後的朝代（正德沒死）裡，1521 年以後不能再出現嘉靖、萬曆這些舊的皇帝和年號，要全部通過。
 - `DIR=. PLACE=suzhou node tests/cardtest.js`：強制跑每張卡（`h_kid_sick`、`g_sibling_fight`、hist 的 chk 有既有的隨機錯誤，是強制跑卡造成的）。`tests/life.js` 跑一輩子。
 

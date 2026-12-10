@@ -440,6 +440,7 @@ function attracted(n) {
 // 心動：遇到合適的人時浮現
 function checkHeart(n) {
   if (!n || !single() || age() < 15 || npcAge(n) < 16 || Math.abs(npcAge(n) - age()) > 12) return; /* 對方也要年滿十六 */
+  if (!n.alive || n.wed || ['配偶', '伴侶', '婚約對象', '心儀對象'].includes(n.rel)) return; /* 對方已經成親（或已經是心上人）就不會再「心動」一次 */
   const car = careerOf(); if (car && car.cel) return;
   if (!attracted(n)) return;
   S.q.unshift({built: 'heart', id: n.id, at: T()});
@@ -754,7 +755,7 @@ const BUILT = {
     say(m === 0 ? `和${nm}合夥的買賣賠光了。${nm}躲了你好幾天，最後才來低頭賠不是。` : m < 1 ? `和${nm}合夥的買賣勉強撐住，拿回了一部分本錢。` : m < 2 ? `和${nm}合夥的買賣賺了！分到的錢比本錢多出一大截。` : `和${nm}合夥的買賣大賺了一筆，連你自己都沒想到。`, {fx: back ? {w: back} : {s: 6}}); if (!back) apply({s: 6});
   },
   heart(q) {
-    const n = S.npcs.find(x => x.id === q.id); if (!n || !n.alive || !single()) return;
+    const n = S.npcs.find(x => x.id === q.id); if (!n || !n.alive || !single() || n.wed) return;
     const same = n.g === S.c.g;
     let t = `每次見到${n.n}，你的心跳都快了一拍。${n.look ? `你總會不自覺地看${n.g === 'f' ? '她' : '他'}${n.look.includes('眼') ? '的眼睛' : '笑的樣子'}。` : ''}`;
     if (same && !S.c.sameK) t += `\n你從沒想過自己會對${S.c.g === 'm' ? '男子' : '女子'}動心。這件事，你還不知道該對誰說。`;
@@ -2681,7 +2682,7 @@ function scGo(to) { if (to === 'home' && S) to = homeOf(); if (!S || S.place ===
 SCR = FS.scMake ? FS.scMake({get S() { return S; }, T, rnd, mkNpc, die, stage, meets, showCard, CARD, sys, esc, RUN, go: scGo}) : null;
 
 // 給測試用
-FS._t = {SCR: () => SCR, fixSave, scGo, pgVal, pgSplits, pgHouse, pgBeat, mjWin, mjFan, mjStart, TALK, lookPara, skipChildhood, birthScene, BUILT, PEND, eligible, idWed, idTags, idExamBlock, idMao, exportCode, importCode, actRep, locText, gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
+FS._t = {SCR: () => SCR, fixSave, scGo, npcAge, visit, socialize: () => RUN.socialize(), pgVal, pgSplits, pgHouse, pgBeat, mjWin, mjFan, mjStart, TALK, lookPara, skipChildhood, birthScene, BUILT, PEND, eligible, idWed, idTags, idExamBlock, idMao, exportCode, importCode, actRep, locText, gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
 
 indexCards(); bind();
 load();
