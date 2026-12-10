@@ -158,7 +158,7 @@
       lose: Object.assign({t: '你記得的最後一樣東西，是一隻粗得像房梁的手臂，朝你的胸口劈下來。'}, sc('B', {die: '死在縹緲峰的那一夜'}))}},
     Object.assign({l: '叫劍廬的人先散開避一避', need: {flag: 'sc_b_warn'}, set: ['w_jp_burn', 'sc_b_burn', 'sc_b_qwsafe'], t: '沈蒼不肯走，只把青梧和幾個年紀小的弟子送下了山。那一夜，劍廬還是燒了。沈蒼和留下的弟子，沒有一個活著下山。'}, sc('B', {clue: '劍廬燒了。青梧和幾個小弟子先下了山。', kill: 'cang'})),
     Object.assign({l: '遠遠望著', need: {not: 'sc_b_warn'}, set: ['w_jp_burn', 'sc_b_burn'], t: '第二天消息傳進城：縹緲峰劍廬一夜被燒，沈掌門和弟子幾十口，沒幾個活下來。官府說是太湖水寇幹的，派人去看了一眼就回來了。'}, sc('B', {st: 'rum', clue: '劍廬被滅了門。官府說是水寇幹的。', kill: 'cang'}))]});
-  EV('sz19_ev_b3', 'B', 1519, 4, 'sz19_b3', {when: {any: [{flag: 'sc_b_in'}, {flag: 'sc_b_warn'}], not: 'sc_b_join'}, late: 0, pri: 3});
+  EV('sz19_ev_b3', 'B', 1519, 4, 'sz19_b3', {when: {any: [{flag: 'sc_b_in', not: 'sc_b_join'}, {flag: 'sc_b_warn', not: 'sc_b_join'}]} /* meets() 遇到 any 會略過同層的其他條件，所以 not 寫進每一項 */, late: 0, pri: 3});
   // 沒有參與的人：下個月才聽到消息（玩家不在蘇州也照樣發生）
   FS.SCAUTO.push({id: 'sz19_auto_b3', place: SZ, at: [1519, 5], run: (S, U) => {
     if (S.f.w_jp_safe !== undefined || S.f.w_jp_burn !== undefined || S.f.sc_b_join !== undefined) return '';
