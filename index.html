@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .act.wide{grid-column:1/-1;min-height:54px;background:var(--seal);color:#fbeee0;border:0}
 .act:disabled{opacity:.35}
 .ppl{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}.pp{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px dashed var(--line);border-radius:6px}.pp b{font-size:13.5px;white-space:nowrap}.pp small{flex:1;font-size:12px;color:var(--mute,#8a7a66);line-height:1.3}.pp .mini{flex:none}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:4px}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:4px}
 .tab{min-height:42px;font-size:14px;color:var(--mute);position:relative}
 .tab .badge{position:absolute;top:4px;right:calc(50% - 22px);min-width:16px;height:16px;border-radius:8px;background:var(--seal);color:#fff;font-size:11px;line-height:16px;padding:0 4px}
 </style>
@@ -93,6 +93,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button class="tab" data-p="me">角色</button>
   <button class="tab" data-p="ppl">人際</button>
   <button class="tab" data-p="bag">行囊</button>
+  <button class="tab" data-p="jr">日誌</button>
   <button class="tab" data-p="opp">機會<span class="badge" id="oppN" hidden></span></button>
   <button class="tab" data-p="book">史冊</button>
   <button class="tab" data-p="set">設定</button>
@@ -229,6 +230,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <script src="data/gamble.js"></script>
 <script src="data/ident.js"></script>
 <script src="data/birth.js"></script>
+<script src="scripts.js"></script>
+<script src="data/sc_suzhou1519.js"></script>
 <script src="data/consistency.js"></script>
 <script src="engine.js"></script>
 </body>

@@ -16,6 +16,7 @@ const fmtW = v => { v = Math.round(v * 100) / 100; return Math.abs(v) >= 10 ? Ma
 
 let S = null;
 let TALK = null; // 人物個性與說話互動（talk.js），引擎最後才接上
+let SCR = null; // 劇本系統（scripts.js），引擎最後才接上
 const E = FS.E = {};
 const P = () => FS.places[S.place];
 // 出身所在的城：c.cls 是這座城 cls 陣列的索引，客居或定居他城後仍以出生地為準
@@ -51,9 +52,10 @@ E.say = (t, o) => say(t, o);
 
 /* ---------- 存檔 ---------- */
 const save = () => { try { const p = S.prev; S.prev = null; const j = JSON.stringify(S); S.prev = p; localStorage.setItem(KEY, j); if (p) localStorage.setItem(KEY + '-prev', p); } catch (e) {} };
-function load() { try { S = JSON.parse(localStorage.getItem(KEY)); if (S) S.prev = localStorage.getItem(KEY + '-prev'); } catch (e) { S = null; } }
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); if (S) S.prev = localStorage.getItem(KEY + '-prev'); } catch (e) { S = null; } fixSave(); }
+function fixSave() { if (!S) return; S.f = S.f || {}; S.k = S.k || {}; S.q = S.q || []; S.sc = S.sc || {}; S.pv = S.pv || {}; S.scev = S.scev || {}; } /* 舊存檔讀進來時補上後來才加的欄位 */
 // 存檔碼：把遊戲進度、小房間、轉生紀錄包成一段文字，貼到別的瀏覽器或手機就能接著玩（2026-12-09）
-const SAVE_KEYS = [KEY, 'zz-room-v1', 'zz-reborn-v1'];
+const SAVE_KEYS = [KEY, 'zz-room-v1', 'zz-reborn-v1', 'zz-sc-meta'];
 function exportCode() {
   const o = {zz: 1, at: Date.now()}; for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } catch (e) {} }
   if (S) { const p = S.prev; S.prev = null; o[KEY] = JSON.stringify(S); S.prev = p; }
@@ -437,7 +439,7 @@ function attracted(n) {
 }
 // 心動：遇到合適的人時浮現
 function checkHeart(n) {
-  if (!n || !single() || age() < 15 || Math.abs(npcAge(n) - age()) > 12) return;
+  if (!n || !single() || age() < 15 || npcAge(n) < 16 || Math.abs(npcAge(n) - age()) > 12) return; /* 對方也要年滿十六 */
   const car = careerOf(); if (car && car.cel) return;
   if (!attracted(n)) return;
   S.q.unshift({built: 'heart', id: n.id, at: T()});
@@ -628,6 +630,7 @@ function flow() {
     if (stage() === 'adult' && !S.meDone && S.ap > 0 && !S.adv) break;
     if (stage() !== 'adult' && !S.adv && !S.meDone) break;
     if (!S.meDone) { S.meDone = 1; S.prev = S._snap || S.prev; S._snap = null; monthly(); continue; }
+    if (SCR && SCR.extra()) continue; /* 同一個月還有別的劇本到期，接著出 */
     S.meDone = 0; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
     S.ap = 3; S.mw = 0; S.mSk = {}; if (S.adv) S.adv--; jailTick();
     if (S.m === 0) push({k: 'yr', t: `${S.y} 年・${S.y - Math.floor(S.c.bT / 12)} 歲`}); // 這一年會滿幾歲（過年那天還沒過生日，用實歲會少一歲）
@@ -665,10 +668,12 @@ function monthly() {
   const before = S.opps.length; S.opps = S.opps.filter(o => o.exp > T()); if (S.opps.length < before) sys('有機會過期了。');
   awayMonth(); if (S.trav) { roadMonth(); return; }
   worldMonth(); if (S.pend || S.fight || S.dead) return;
+  if (SCR && SCR.month(true)) return; /* 劇本：轉折點、世界版本收場、要緊的劇本事件（排在連續劇情之前） */
   // 月底事件
   ceraCheck();
   if (S.q.some(q => q.at <= T())) { runQ(); return; }
   const h = histDue(); if (h) { showCard(h); return; }
+  if (SCR && SCR.month(false)) return; /* 其餘的劇本事件 */
   if (!S.ended && T() >= 1912 * 12 + 1) { endQing(); return; }
   if (FS.GAMBLE && gbMonth()) return;
   if (TALK && TALK.month()) return;
@@ -1583,6 +1588,7 @@ const RUN = FS.RUN = Object.assign(FS.RUN || {}, {
   visGift() { const it = pick(['herb', 'wine', 'sweet', 'book_classic', 'book_med', 'brush', 'needle', 'abacus'].filter(k => FS.IT[k])); gain(it); say('', {it}); },
   visRumor() { if (!drawCard(pick(['market', 'teahouse', 'dock', null]))) say('不過說到底，也就是些捕風捉影的閒話。'); },
   // 相處（人際頁的「相處」）
+  sc(o) { if (SCR) SCR.run(o); },
   hang(o) {
     const n = S.npcs.find(x => x.id === S.k.vis); if (!n) return;
     const ta = n.g === 'f' ? '她' : '他', L = d => { n.love = clamp(n.love + d, -100, 100); };
@@ -2569,6 +2575,7 @@ function openP(p) {
   if (p === 'shop') { h += `<h2>${esc(TX('shopN'))}</h2><p class="sub">身上有 ${fmtW(c.w)} ${curN()}。逛市集不花行動力。貨色每季更換，價錢隨年景和季節起落。</p><div class="grid">${shopList().map(k => { const it = FS.IT[k], pr = priceOf(k); return `<div class="it"><b>${esc(it.n)}</b><small>${esc(it.d)}<br>${fmtW(pr)} ${curN()}</small><button class="pb alt" data-buy="${k}" ${c.w >= pr ? '' : 'disabled'}>買</button></div>`; }).join('')}</div>` + gPanel();
     if (S.ped && S.ped.items.length) h += `<h3>行腳商</h3><p class="sub">這個人走南闖北，下個月就要離開了。</p><div class="grid">${S.ped.items.map(k => { const it = FS.IT[k], pr = Math.round(it.p * 1.2 * 100) / 100; return `<div class="it cur"><b>${esc(it.n)}</b><small>${esc(it.d)}<br>${fmtW(pr)} ${curN()}</small><button class="pb" data-ped="${k}" ${c.w >= pr ? '' : 'disabled'}>買</button></div>`; }).join('')}</div>`; }
   if (p === 'props') h += `<h2>牙行</h2><p class="sub">買下的田宅每月有收入；賣出只拿回八成五。</p><div class="grid">${P().props.map(x => { const own = S.assets.some(a => a.id === x.id); return `<div class="it ${own ? 'cur' : ''}"><b>${esc(x.n)}</b><small>${esc(x.d)}<br>${fmtW(x.p)} ${curN()}</small>${own ? `<button class="pb alt" data-sell="${x.id}">賣掉</button>` : `<button class="pb" data-bp="${x.id}" ${c.w >= x.p ? '' : 'disabled'}>買下</button>`}</div>`; }).join('')}</div>`;
+  if (p === 'jr' && SCR) h += SCR.panel();
   if (p === 'opp') h += `<h2>機會</h2><p class="sub">機會會保留一段時間，過期就消失。前往處理花 1 點行動力。</p>` + (S.opps.length ? `<div class="grid">${S.opps.map((o, i) => `<div class="it cur"><b>${esc(o.t)}</b><small>${o.exam ? `考期還剩 ${o.exp - T() + 1} 個月` : `還剩 ${o.exp - T()} 個月`}</small><button class="pb" data-opp="${i}" ${canAct() && (stage() !== 'adult' || S.ap > 0) ? '' : 'disabled'}>前往</button></div>`).join('')}</div>` : '<p class="sub">目前沒有。四處走走，機會就會出現。</p>');
   if (p === 'book') {
     h += `<h2>史冊</h2><p class="sub">${esc(regOf(P(), S.place))}・第 ${S.gen} 代・家族聲望 ${S.renown}</p>`;
@@ -2668,8 +2675,11 @@ const ROOM = FS.roomMake ? FS.roomMake({get S() { return S; }, sys, push, esc, c
 // 人物個性與說話互動（talk.js）
 TALK = FS.talkMake ? FS.talkMake({get S() { return S; }, T, P, pick, rnd, clamp, esc, push, say, sys, me, roll, outcome, resolve, apply, realFx, act, canAct, closeP, stage, age, npcAge, has, skl, single, attracted, checkHeart, mkNpc, npcName, rollOri, visGroup, NOROM, eraOf, curN, chkHint, tgHint, tagStress, RUN}) : null;
 
+// 劇本系統（scripts.js）
+SCR = FS.scMake ? FS.scMake({get S() { return S; }, T, rnd, mkNpc, die, stage, meets, showCard, CARD, sys, esc, RUN}) : null;
+
 // 給測試用
-FS._t = {pgVal, pgSplits, pgHouse, pgBeat, mjWin, mjFan, mjStart, TALK, lookPara, skipChildhood, birthScene, BUILT, PEND, eligible, idWed, idTags, idExamBlock, idMao, exportCode, importCode, actRep, locText, gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
+FS._t = {SCR: () => SCR, fixSave, pgVal, pgSplits, pgHouse, pgBeat, mjWin, mjFan, mjStart, TALK, lookPara, skipChildhood, birthScene, BUILT, PEND, eligible, idWed, idTags, idExamBlock, idMao, exportCode, importCode, actRep, locText, gbDo, gbOpen, gbSit, gbMonth, legGain, RUN, carE, carList, ceraCheck, ceraKey, jobTo, spList, spOk, cxRun, gBuy, gSell, gPrice, gMult, gLose, gPanel, gCap, gLoad, get S() { return S; }, set S(v) { S = v; }, npcCall, staffEv, hang, chatStaff, babyPool, tierOf, befriend, relocate, placeOK, single: () => single(), showCard, resNpc, meetRes, candGen, hire, buyBiz, inspect, startTrip, foundOrg, canFound, orgRun, orgRecruit, confess, canConfess, makeMove, maxMoves, jailAct, visit, npcAge, gainSk, neck, talentOffer, subOk, setSub, subWork, act, growUp, kidAct, locAct, work, choose, routine, setCar, canCar, takeExam, examInfo, court, propose, adopt, useIt, buy, buyProp, startGame, rollFate, renderNew, openP, endMonthNow, snapshot, flow, finish, stage, age, P, NG, CARD, takeOpp, spAct, meets, eraOf, regOf, travelTo, settle, routeTo, arrive, stashCity, restoreCity, mapPanel};
 
 indexCards(); bind();
 load();
