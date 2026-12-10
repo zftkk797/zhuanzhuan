@@ -3,7 +3,7 @@
 const load = require('./env');
 const ctx = load(require('path').join(__dirname, '..'));
 const FS = ctx.FS, F = 'w_zd_live';
-const BAN = /嘉靖|隆慶|萬曆|泰昌|天啟|崇禎|弘光|大禮議|魏忠賢|世宗|穆宗|神宗|光宗|熹宗|思宗|湖廣迎來|堂弟即位/;
+const BAN = /青詞|鄭貴妃|嘉靖|隆慶|萬曆|泰昌|天啟|崇禎|弘光|大禮議|魏忠賢|世宗|穆宗|神宗|光宗|熹宗|思宗|湖廣迎來|堂弟即位/;
 const errs = [];
 const hidden = c => [].concat((c.when || {}).not || []).includes(F);
 const text = c => { const a = (c.alt || []).find(x => x.when && [].concat(x.when.flag || []).includes(F)); return a ? a.t : c.t; };

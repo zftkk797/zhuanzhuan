@@ -58,13 +58,14 @@ function play(mode) {
 
 const seenN = {}; // SEEN=卡片id,卡片id 可以看各卡片出現的世數（除錯用）
 const causes = {}, ends = {}, enter = {}, nk = {nk_b: 0, nk_c: 0, nk_d: 0, nk_e: 0}, zk = {zk_f: 0, zk_g: 0, zk_h: 0, zk_i: 0};
-let errN = 0, winN = {rand: 0, pro: 0, anti: 0, wide: 0, zd: 0, rare: 0}, zdWin = {rand: 0, pro: 0, anti: 0, wide: 0, zd: 0, rare: 0}, passiveFlip = 0, zdPassive = 0, deaths = 0, lives = {rand: 0, pro: 0, anti: 0, wide: 0, zd: 0, rare: 0};
+let stuck = 0, errN = 0, winN = {rand: 0, pro: 0, anti: 0, wide: 0, zd: 0, rare: 0}, zdWin = {rand: 0, pro: 0, anti: 0, wide: 0, zd: 0, rare: 0}, passiveFlip = 0, zdPassive = 0, deaths = 0, lives = {rand: 0, pro: 0, anti: 0, wide: 0, zd: 0, rare: 0};
 for (const mode of ['rand', 'pro', 'anti', 'wide', 'zd', 'rare']) {
   for (let i = 0; i < (mode === 'rare' ? N * 2 : N); i++) { /* 找少見結局的玩法多跑一倍 */
     const r = play(mode === 'wide' ? 'wide' : mode); const S = r.S; lives[mode]++;
     errN += r.errs.length; r.errs.slice(0, 3).forEach(e => console.log('    ERR', mode, e));
     const keys = Object.keys(nk).filter(k => S.f[k] !== undefined); keys.forEach(k => nk[k]++);
     if ((S.pv || {}).ning === 'win') { winN[mode]++; if (keys.length < 3) passiveFlip++; }
+    if (mode !== 'zd' && !S.dead && S.y > 1520 && S.place === 'nanjing' && S.home !== 'nanjing' && (S.f.sc_f_in !== undefined || S.f.sc_h_in !== undefined)) stuck++;
     const zks = Object.keys(zk).filter(k => S.f[k] !== undefined); zks.forEach(k => zk[k]++);
     if ((S.pv || {}).zd === 'win') { zdWin[mode]++; if (zks.length < 3) zdPassive++; }
     if (S.dead && S.y <= 1524) { deaths++; const m = [...S.log].reverse().find(x => /享年/.test(x.t || '')); const cz = m ? (m.t.match(/，([^，]*)，享年/) || [])[1] : '?'; causes[mode + '：' + cz] = (causes[mode + '：' + cz] || 0) + 1; }
@@ -89,11 +90,12 @@ ok(passiveFlip === 0, '寧王沒有在關鍵選擇不足 3 個時翻盤');
 ok(winN.rand / N < .05, `隨便玩的寧王翻盤率低於 5%（${(winN.rand / N * 100).toFixed(1)}%）`);
 ok(winN.anti === 0, '反寧王玩法不會讓寧王贏');
 ok(Object.values(nk).every(v => v > 0), '四個關鍵選擇都有人做到');
+ok(stuck === 0, `跟著劇本去南京的人，事情結束後都回了家（困在南京：${stuck}）`);
 ok(zdPassive === 0, '正德沒有在關鍵選擇不足 3 個時活下來');
 ok(zdWin.rand / N < .05, `隨便玩的正德翻盤率低於 5%（${(zdWin.rand / N * 100).toFixed(1)}%）`);
 ok(zdWin.zd > 0, `刻意救正德的玩法做得到（${zdWin.zd}／${N}）`);
 ok(Object.values(zk).every(v => v > 0), '第二批四個關鍵選擇都有人做到');
-const need = {A: ['置身事外', '告發有功', '名冊在手', '附逆被抄', '亡命在外'], B: ['劍廬未焚', '劍廬重建', '青梧成了刺客', '隱姓埋名', '青梧下落不明'], C: ['陳死、帳冊毀', '帳冊送達', '隱姓埋名', '帳冊在你手'], D: ['和青梧和解', '同赴寧波', '斬首示眾', '留在蘇州開道場'], E: ['鏢局清白保住', '附逆被抄', '另立鏢局', '私吞致富', '振遠倒了'],
+const need = {A: ['置身事外', '告發有功', '名冊在手', '附逆被抄', '亡命在外'], B: ['劍廬未焚', '劍廬重建', '青梧成了刺客', '隱姓埋名', '青梧下落不明'], C: ['陳死、帳冊毀', '帳冊送達', '隱姓埋名', '帳冊在你手'], D: ['和青梧和解', '同赴寧波', '斬首示眾', '留在蘇州開館'], E: ['鏢局清白保住', '附逆被抄', '另立鏢局', '私吞致富', '振遠倒了'],
   F: ['救駕之功', '曲終人散', '御舟北返'], G: ['機戶得直', '血濺織造局', '忍氣吞聲'], H: ['天朝來了敕書', '滿剌加沒有回來'], I: ['五通伏誅', '阿寶死了', '上方山香火照舊']};
 for (const [id, L] of Object.entries(need)) { const miss = L.filter(e => !Object.keys(ends).some(k => k.startsWith(id + '：' + e))); ok(!miss.length, `${id} 的主要結局都出現過${miss.length ? '（沒出現：' + miss.join('、') + '）' : ''}`); }
 

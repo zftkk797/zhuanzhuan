@@ -208,6 +208,9 @@
 **五通神**一律照真的神怪寫，不看奇幻程度（使用者選的）。
 **轉折點「正德病危」**（1521 年三月結算）：`zk_f zk_g zk_h zk_i` 做到三個 → `w_zd_live`，否則 `w_zd_die`。四個關鍵選擇分在蘇州（G、I，1520 年四、五月）和南京（F、H，1520 年七到九月），要刻意在兩城之間移動才湊得到三個。
 **改寫後的朝代**（`data/alt_zd.js`，只在 `w_zd_live` 時生效）：用 `T(id, 文字)` 換文字、`HIDE(id)` 藏起來、`ADD(城, {...})` 新增事件、`SWAP(id, [[舊, 新]])` 選項也要改字時換一張複本。新的年號：昭寧（1532–1572）、景和（1573–1620）、永泰（1621–1627）、承光（1628–1644）；清朝以後照史實。之後新增任何寫到 1521 年以後明朝皇帝、年號的卡片，都要在這個檔案補上改寫版，`tests/alttest.js` 會抓。
+**寧王贏的世界**（`data/alt_ning.js`，只在 `w_ning_win` 時生效）：目前只改 1519–1520 年不論割據多久都成立的事（南京、南昌、寧波的歷史事件）。1521 年以後寧王怎麼收場還沒定。
+**戰鬥**：劇本裡每場戰鬥都要寫 `flee`（逃跑成功時的結果），不然逃掉以後劇本會停住。
+**錢**：`fx.w` 小於 1 是「財產的幾成」，1 以上才是固定兩數；文字寫明幾兩的，一律用 `wa`（固定兩數）。
 **注意**：`meets()` 遇到 `any` 會略過同層的其他條件（例如 `not`），要排除的條件得寫進 `any` 的每一項；`alt_zd.js` 的 `HIDE` 碰到有 `any` 的卡會直接報錯。
 **順帶修正**：
 - 第一批「劍廬守夜」的出現條件，原本因為上面那個 `any` 的問題，連已經答應寧王府的人也會遇到。
@@ -244,6 +247,7 @@
 | `data/room.js` | **小房間**的資料：擺設、各城紀念物、職業紀念物、加成上限（見 4.6）。 |
 | `room.js` | **小房間**的程式，在 `engine.js` 之前載入，由引擎呼叫 `FS.roomMake` 接上。 |
 | `data/china_share.js` | **中國共用層**：把蘇州檔裡不專屬蘇州的卡改成全大明、江南或東南共用；也定義中國境內的遷居路線。 |
+| `data/alt_ning.js` | 寧王起兵成功以後的歷史（見 4.13），載入順序在 `data/alt_zd.js` 後面。 |
 | `data/alt_zd.js` | 正德活下來以後的歷史（見 4.13），要在所有城市資料和劇本之後載入。 |
 | `scripts.js`、`data/sc_*.js` | **劇本系統**（見 4.12）：邏輯與各時空的劇本。`scripts.js` 要在劇本資料之前、`data/consistency.js` 之前載入。 |
 | `data/life.js` | **人生與人情**：全大明共用幼年卡、既有幼年卡的分類 grp、童年玩伴卡、相處卡 `p_hang`、人物主動上門 `FS.CALL`、雇工私事 `FS.STAFFEV`。研究筆記 `notes/childhood.md`。 |
@@ -502,6 +506,8 @@ const acts = lk => cp(SZ.loc[lk].acts).filter(a => !DROP.includes(a.id));
 - `node tests/scan.js [城…]`：別城字詞、時代物沒加年份、地點錯置，要 0。規則在 `tests/scanrules.js`，時代物清單在 `data/consistency.js`。
 - `node tests/identtest.js`：身分標籤。`node tests/starttest.js`：出生場景、十六歲開始。
 - `node tests/sctest.js [世數，預設 60，少於 60 有些少見結局可能沒出現]`：劇本測試（被動翻盤、關鍵選擇、結局覆蓋、兩個轉折點、年齡、舊聞、舊存檔），要全部通過。
+- `node tests/flagcheck.js`：劇本靜態檢查（讀了卻沒人設的旗標、指到不存在的卡片或道具、永遠不會出現的接續卡、`any` 和其他條件寫在同一層），要全部通過；「設了沒人讀」只列出來給人看。
+- `python3 tests/zhcheck.py`：簡體字混入檢查（要先 `pip install opencc-python-reimplemented`）。台灣正體也通用的字放在檔案裡的 OK 清單；報出來的字由人判斷要改字還是加進清單。
 - `node tests/alttest.js`：改寫後的朝代（正德沒死）裡，1521 年以後不能再出現嘉靖、萬曆這些舊的皇帝和年號，要全部通過。
 - `DIR=. PLACE=suzhou node tests/cardtest.js`：強制跑每張卡（`h_kid_sick`、`g_sibling_fight`、hist 的 chk 有既有的隨機錯誤，是強制跑卡造成的）。`tests/life.js` 跑一輩子。
 
